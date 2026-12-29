@@ -48,7 +48,7 @@ async function getFFmpeg(onLog) {
     ffmpeg.on("progress", ({ progress }) => onLog?.({
       progress,
       stage: "Codificação",
-      message: "Processando vídeo: " + Math.round(progress * 100) + "%"
+      message: "Processando mídia: " + Math.round(progress * 100) + "%"
     }));
 
     const base = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.9/dist/esm";
@@ -99,9 +99,9 @@ async function run(file, inputName, outputName, args, onLog) {
     if (code !== 0) throw new Error("FFmpeg terminou com código " + code);
     onLog?.({ stage: "Exportação", message: "Preparando arquivo final..." });
     const data = await ffmpeg.readFile(outputName);
-    return new Blob([new Uint8Array(data)], {
-      type: outputName.endsWith(".m4a") ? "audio/mp4" : "video/mp4"
-    });
+    const ext = outputName.split(".").pop().toLowerCase();
+    const mime = ({ mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", ogg: "audio/ogg", flac: "audio/flac", mp4: "video/mp4" })[ext] || "application/octet-stream";
+    return new Blob([new Uint8Array(data)], { type: mime });
   } finally {
     await ffmpeg.deleteFile(inputName).catch(() => {});
     await ffmpeg.deleteFile(outputName).catch(() => {});
