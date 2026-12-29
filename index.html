@@ -305,7 +305,7 @@ function downloadProcessedFile(){
  if(!resultBlob)return;
  const isAudio=activeTool && ['Cortar áudio','Converter áudio','Ajustar volume','Alterar velocidade','Juntar áudios'].includes(activeTool);
  const isVideo=activeTool && ['Cortar vídeo','Comprimir vídeo','Converter vídeo','Extrair áudio','Redimensionar vídeo'].includes(activeTool);
- const ext=isVideo?(activeTool==='Extrair áudio'?'m4a':'mp4'):isAudio?'wav':(resultBlob.type==='image/png'?'png':resultBlob.type==='image/webp'?'webp':'jpg');
+ const ext=isVideo?(activeTool==='Extrair áudio'?'m4a':'mp4'):isAudio?(activeTool==='Converter áudio'?(document.getElementById('audio-output-format')?.value||'mp3'):'wav'):(resultBlob.type==='image/png'?'png':resultBlob.type==='image/webp'?'webp':'jpg');
  const href=isVideo?videoResultUrl:isAudio?audioResultUrl:resultUrl;
  const a=document.createElement('a');a.href=href;a.download='editq-resultado.'+ext;a.click();
 }
@@ -405,6 +405,15 @@ document.getElementById('file').addEventListener('change',async e=>{
   if(files.some(f=>!f.type.startsWith('audio/'))){alert('Selecione arquivos de áudio válidos.');return}
   audioFiles=files;
   try{
+   if(activeTool==='Converter áudio'){
+    decodedAudio=[];
+    if(audioSourceUrl)URL.revokeObjectURL(audioSourceUrl);
+    audioSourceUrl=URL.createObjectURL(files[0]);
+    const player=document.getElementById('audio-preview');player.src=audioSourceUrl;player.style.display='block';
+    document.getElementById('process-btn').disabled=false;setEditorStage(true);
+    document.getElementById('audio-meta').textContent=files[0].name+' · '+formatBytes(files[0].size)+' · '+(files[0].type||'formato detectado');
+    return;
+   }
    const Ctx=window.AudioContext||window.webkitAudioContext;
    audioContext=audioContext||new Ctx();decodedAudio=[];
    for(const f of files)decodedAudio.push(await audioContext.decodeAudioData(await f.arrayBuffer()));
@@ -575,7 +584,7 @@ function buildAudioFields(name){
  }else if(name==='Juntar áudios'){
   c=`<p class="notice">Selecione dois ou mais arquivos no seletor. Eles serão unidos na ordem selecionada.</p>`;
  }else{
-  c=`<p class="notice">Converte o arquivo selecionado para WAV, um formato sem compressão.</p>`;
+  c=`<div class="editor-field" style="grid-column:1/-1"><label for="audio-output-format">Formato de saída</label><select id="audio-output-format" onchange="document.getElementById('audio-convert-info').textContent=this.value==='wav'?'WAV: áudio sem compressão e maior tamanho.':this.value==='mp3'?'MP3: ótima compatibilidade e tamanho reduzido.':this.value==='m4a'?'M4A (AAC): boa qualidade com tamanho compacto.':this.value==='ogg'?'OGG (Vorbis): formato aberto com boa compressão.':'FLAC: áudio sem perda de qualidade, mas maior que MP3.'"><option value="mp3" selected>MP3 — recomendado</option><option value="wav">WAV — sem compressão</option><option value="m4a">M4A (AAC)</option><option value="ogg">OGG (Vorbis)</option><option value="flac">FLAC — sem perda</option></select></div><p class="notice" id="audio-convert-info" style="grid-column:1/-1">MP3: ótima compatibilidade e tamanho reduzido.</p><p class="notice" style="grid-column:1/-1">A conversão mantém a duração e os canais do áudio original. O arquivo é processado localmente no navegador.</p>`;
  }
  f.innerHTML=c;
  document.getElementById('file').accept='audio/*';
@@ -597,6 +606,28 @@ function audioBufferToWav(buffer){
  return new Blob([out],{type:'audio/wav'});
 }
 async function processAudio(){
+ if(activeTool==='Converter áudio'){
+  const file=audioFiles[0],format=document.getElementById('audio-output-format')?.value||'mp3';
+  if(!file){alert('Escolha um arquivo de áudio primeiro.');return}
+  if(!window.EditQFFmpeg?.run){alert('O mecanismo de conversão ainda está carregando. Atualize a página e tente novamente.');return}
+  const processBtn=document.getElementById('process-btn');processBtn.disabled=true;processBtn.textContent='Convertendo áudio…';
+  startProcessingPopup('Converter áudio');updateProcessing(4,'Preparando o conversor…','Inicialização');
+  try{
+   const ext=(file.name.split('.').pop()||'audio').toLowerCase().replace(/[^a-z0-9]/g,'')||'audio';
+   const inputName='editq-input.'+ext,outputName='editq-output.'+format;
+   const codecs={mp3:['-c:a','libmp3lame','-b:a','192k'],wav:['-c:a','pcm_s16le'],m4a:['-c:a','aac','-b:a','192k'],ogg:['-c:a','libvorbis','-q:a','5'],flac:['-c:a','flac']};
+   updateProcessing(10,'Carregando o mecanismo de áudio…','Inicialização');
+   const blob=await window.EditQFFmpeg.run(file,inputName,outputName,['-i',inputName,'-vn','-map_metadata','0',...codecs[format],outputName],info=>{
+    if(info?.progress!==undefined){const p=Math.max(10,Math.min(92,10+Math.round(info.progress*82)));updateProcessing(p,info.message||'Convertendo áudio…',info.stage||'Conversão')}
+   });
+   resultBlob=blob;if(audioResultUrl)URL.revokeObjectURL(audioResultUrl);audioResultUrl=URL.createObjectURL(blob);
+   const preview=document.getElementById('audio-preview');preview.src=audioResultUrl;preview.style.display='block';
+   document.getElementById('audio-meta').textContent='Resultado '+format.toUpperCase()+' · '+formatBytes(blob.size);
+   document.getElementById('download-btn').disabled=false;recordHistory(activeTool,file.name,'Convertido para '+format.toUpperCase(),formatBytes(blob.size));finishProcessing();
+  }catch(err){console.error(err);failProcessing(err)}
+  finally{processBtn.disabled=false;processBtn.textContent='Processar áudio'}
+  return;
+ }
  if(!decodedAudio.length){alert('Escolha um arquivo de áudio primeiro.');return}
  const input=decodedAudio[0], Ctx=window.OfflineAudioContext||window.webkitOfflineAudioContext;
  if(!Ctx){alert('Seu navegador não oferece suporte ao processamento de áudio offline.');return}
