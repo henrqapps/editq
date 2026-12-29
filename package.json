@@ -1,0 +1,9 @@
+{
+  "name": "editq-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EditQ browser-based media tools",
+  "scripts": {
+    "start": "python -m http.server 8000"
+  }
+}
