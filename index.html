@@ -756,7 +756,7 @@ async function processAudio(){
  if(activeTool==='Converter áudio'){
   const file=audioFiles[0],format=document.getElementById('audio-output-format')?.value||'mp3';
   if(!file){alert('Escolha um arquivo de áudio primeiro.');return}
-  if(!window.EditQFFmpeg?.run){alert('O mecanismo de conversão ainda está carregando. Atualize a página e tente novamente.');return}
+  if(!window.EditQFFmpeg?.run){alert('Estamos preparando essa ferramenta. Aguarde alguns segundos e tente novamente.');return}
   const processBtn=document.getElementById('process-btn');processBtn.disabled=true;processBtn.textContent='Convertendo áudio…';
   startProcessingPopup('Converter áudio');updateProcessing(4,'Preparando o conversor…','Inicialização');
   try{
@@ -900,7 +900,7 @@ async function createVideoFilmstrip(){
 function waitForEvent(target,event){return new Promise((resolve,reject)=>{target.addEventListener(event,resolve,{once:true});target.addEventListener('error',reject,{once:true})})}
 async function processVideo(){
  if(!videoFile){alert('Escolha um vídeo primeiro.');return}
- if(!window.EditQFFmpeg){alert('O mecanismo FFmpeg ainda está carregando. Atualize a página e tente novamente.');return}
+ if(!window.EditQFFmpeg){alert('Estamos preparando essa ferramenta. Aguarde alguns segundos e tente novamente.');return}
  const start=Math.max(0,Number(document.getElementById('video-start')?.value)||0);
  const duration=videoElement?.duration||0;
  let end=Number(document.getElementById('video-end')?.value)||duration;
@@ -977,7 +977,7 @@ async function processVideo(){
   if(videoResultUrl)URL.revokeObjectURL(videoResultUrl);
   videoResultUrl=URL.createObjectURL(blob);
   const preview=document.getElementById('video-preview');preview.src=videoResultUrl;preview.style.display='block';preview.controls=true;
-  document.getElementById('video-meta').textContent='Resultado pronto · '+formatBytes(blob.size)+' · Processado localmente';
+  document.getElementById('video-meta').textContent='Resultado pronto · '+formatBytes(blob.size);
   document.getElementById('download-btn').disabled=false;
   recordHistory(activeTool,videoFile.name,outputName,formatBytes(blob.size));
   finishProcessing();
