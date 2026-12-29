@@ -30,7 +30,7 @@ main{margin-left:250px;width:calc(100% - 250px);padding:26px 42px 60px;max-width
 .secondary{background:#f2f0ff;color:#6752d8;border:1px solid #e5e0ff;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer}
 @media(max-width:600px){.image-editor{grid-template-columns:1fr}}
 @media(max-width:600px){#account-page .quick{grid-template-columns:1fr!important}.profile-row{flex-wrap:wrap}}
-.trim-editor{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--surface,#fafafa)}.video-timeline{grid-column:1/-1;padding:14px;border:1px solid var(--line,#e5e7eb);border-radius:14px;background:#fafbff}.timeline-head{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#667085;margin-bottom:12px}.timeline-head strong{color:#20243a;font-variant-numeric:tabular-nums}.timeline-track{height:94px;position:relative;border-radius:10px;overflow:visible;touch-action:pan-y;background:#24243a;user-select:none}.timeline-frames{position:absolute;inset:0;display:flex;overflow:hidden;border-radius:10px}.timeline-frames img{width:12.5%;height:100%;object-fit:cover;min-width:0}.timeline-shade{position:absolute;top:0;bottom:0;background:rgba(20,15,45,.58);pointer-events:none}.timeline-selection{position:absolute;top:0;bottom:0;border:3px solid #62dfb0;background:rgba(98,223,176,.16);box-sizing:border-box;pointer-events:none}.timeline-handle{position:absolute;top:-5px;bottom:-5px;width:18px;transform:translateX(-50%);border:0;border-radius:7px;background:#62dfb0;box-shadow:0 1px 7px #1116;cursor:ew-resize;z-index:3;touch-action:none}.timeline-handle:before,.timeline-handle:after{content:"";position:absolute;left:5px;width:3px;height:24px;background:white;border-radius:2px}.timeline-handle:before{top:24px}.timeline-handle:after{bottom:24px}.timeline-hint{font-size:12px;color:#788096;margin-top:10px}.timeline-handle:focus-visible{outline:3px solid #7155e8;outline-offset:3px}@media(max-width:600px){.video-timeline{grid-column:1}.timeline-track{height:72px}}.trim-editor>p,.trim-editor>audio,.trim-editor>.trim-values,.trim-editor>.trim-hint{grid-column:1/-1}.trim-values{display:flex;justify-content:space-between;gap:12px}.trim-values label{display:flex;gap:7px;align-items:center;color:var(--muted,#667085);font-size:13px}.trim-values strong{color:var(--text,#222);font-variant-numeric:tabular-nums}.trim-editor input[type=range]{width:100%;accent-color:#7054e8}.trim-hint{font-size:12px;color:var(--muted,#667085)}@media(max-width:600px){.trim-editor{grid-template-columns:1fr}.trim-editor>p,.trim-editor>audio,.trim-editor>.trim-values,.trim-editor>.trim-hint{grid-column:1}}</style>
+.trim-editor{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--surface,#fafafa)}.video-timeline{grid-column:1/-1;padding:14px;border:1px solid var(--line,#e5e7eb);border-radius:14px;background:#fafbff}.timeline-track{height:116px;background:#171727}.timeline-frames{opacity:.28}.timeline-player{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:10px;z-index:1;background:#111}.timeline-shade{z-index:2}.timeline-selection{z-index:3}.timeline-handle{z-index:5}.timeline-playhead{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 0 1px #16161666;z-index:4;pointer-events:none}.timeline-playhead:before{content:"";position:absolute;top:0;left:-4px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0008}.timeline-controls{position:absolute;left:10px;right:10px;bottom:8px;display:flex;align-items:center;gap:9px;z-index:6;color:#fff;text-shadow:0 1px 3px #000;font-size:12px;pointer-events:none}.timeline-controls button{pointer-events:auto;border:0;border-radius:20px;background:#171727cc;color:#fff;width:30px;height:30px;cursor:pointer}.timeline-clock{padding:4px 8px;border-radius:6px;background:#171727bb;font-variant-numeric:tabular-nums}.timeline-hint{margin-top:10px}.timeline-head{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#667085;margin-bottom:12px}.timeline-head strong{color:#20243a;font-variant-numeric:tabular-nums}.timeline-track{height:94px;position:relative;border-radius:10px;overflow:visible;touch-action:pan-y;background:#24243a;user-select:none}.timeline-frames{position:absolute;inset:0;display:flex;overflow:hidden;border-radius:10px}.timeline-frames img{width:12.5%;height:100%;object-fit:cover;min-width:0}.timeline-shade{position:absolute;top:0;bottom:0;background:rgba(20,15,45,.58);pointer-events:none}.timeline-selection{position:absolute;top:0;bottom:0;border:3px solid #62dfb0;background:rgba(98,223,176,.16);box-sizing:border-box;pointer-events:none}.timeline-handle{position:absolute;top:-5px;bottom:-5px;width:18px;transform:translateX(-50%);border:0;border-radius:7px;background:#62dfb0;box-shadow:0 1px 7px #1116;cursor:ew-resize;z-index:3;touch-action:none}.timeline-handle:before,.timeline-handle:after{content:"";position:absolute;left:5px;width:3px;height:24px;background:white;border-radius:2px}.timeline-handle:before{top:24px}.timeline-handle:after{bottom:24px}.timeline-hint{font-size:12px;color:#788096;margin-top:10px}.timeline-handle:focus-visible{outline:3px solid #7155e8;outline-offset:3px}@media(max-width:600px){.video-timeline{grid-column:1}.timeline-track{height:72px}}.trim-editor>p,.trim-editor>audio,.trim-editor>.trim-values,.trim-editor>.trim-hint{grid-column:1/-1}.trim-values{display:flex;justify-content:space-between;gap:12px}.trim-values label{display:flex;gap:7px;align-items:center;color:var(--muted,#667085);font-size:13px}.trim-values strong{color:var(--text,#222);font-variant-numeric:tabular-nums}.trim-editor input[type=range]{width:100%;accent-color:#7054e8}.trim-hint{font-size:12px;color:var(--muted,#667085)}@media(max-width:600px){.trim-editor{grid-template-columns:1fr}.trim-editor>p,.trim-editor>audio,.trim-editor>.trim-values,.trim-editor>.trim-hint{grid-column:1}}</style>
 </head>
 <body>
 <div class="app">
@@ -283,7 +283,7 @@ document.getElementById('file').addEventListener('change',async e=>{
   videoElement=document.createElement('video');videoElement.preload='metadata';videoElement.muted=false;
   videoElement.onloadedmetadata=()=>{
    document.getElementById('process-btn').disabled=false;
-   const v=document.getElementById('video-preview');v.src=url;v.style.display='block';
+   const v=document.getElementById('video-preview');if(activeTool==='Cortar vídeo'){v.style.display='none';}else{v.src=url;v.style.display='block';}
    if(activeTool==='Cortar vídeo'){setTrimDuration('video',videoElement.duration);createVideoFilmstrip();}
    const w=document.getElementById('video-width');if(w)w.value=videoElement.videoWidth;
    const h=document.getElementById('video-height');if(h)h.value=videoElement.videoHeight;
@@ -455,7 +455,7 @@ async function processAudio(){
 function buildVideoFields(name){
  const f=document.getElementById('video-fields');let c='';
  if(name==='Cortar vídeo'){
-  c=`<div class="video-timeline"><div class="timeline-head"><span>Início <strong id="video-start-label">00:00</strong></span><span>Fim do trecho <strong id="video-end-label">00:00</strong></span></div><div class="timeline-track" id="video-timeline-track" aria-label="Linha do tempo do vídeo"><div class="timeline-frames" id="video-timeline-frames"></div><div class="timeline-shade" id="video-left-shade"></div><div class="timeline-shade" id="video-right-shade"></div><div class="timeline-selection" id="video-timeline-selection"></div><button class="timeline-handle" id="video-start-handle" type="button" aria-label="Arrastar início do trecho"></button><button class="timeline-handle" id="video-end-handle" type="button" aria-label="Arrastar fim do trecho"></button></div><div class="timeline-hint">Arraste as alças para escolher o trecho. A parte destacada em verde será mantida no vídeo final.</div><input id="video-start" type="hidden" value="0"><input id="video-end" type="hidden" value="0"></div>`;
+  c=`<div class="video-timeline"><div class="timeline-head"><span>Início <strong id="video-start-label">00:00</strong></span><span>Fim do trecho <strong id="video-end-label">00:00</strong></span></div><div class="timeline-track" id="video-timeline-track" aria-label="Prévia e linha do tempo do vídeo"><div class="timeline-frames" id="video-timeline-frames"></div><div class="timeline-shade" id="video-left-shade"></div><div class="timeline-shade" id="video-right-shade"></div><div class="timeline-selection" id="video-timeline-selection"></div><div class="timeline-playhead" id="video-playhead"></div><div class="timeline-controls"><button id="video-timeline-play" type="button" aria-label="Reproduzir vídeo">▶</button><span class="timeline-clock" id="video-timeline-clock">00:00 / 00:00</span></div><button class="timeline-handle" id="video-start-handle" type="button" aria-label="Arrastar início do trecho"></button><button class="timeline-handle" id="video-end-handle" type="button" aria-label="Arrastar fim do trecho"></button></div><div class="timeline-hint">Arraste as alças para escolher o trecho. A parte destacada em verde será mantida no vídeo final.</div><input id="video-start" type="hidden" value="0"><input id="video-end" type="hidden" value="0"></div>`;
  }else if(name==='Redimensionar vídeo'){
   c=`<label class="editor-field">Largura (px)<input id="video-width" type="number" min="16" step="2"></label><label class="editor-field">Altura (px)<input id="video-height" type="number" min="16" step="2"></label>`;
  }else if(name==='Comprimir vídeo'){
@@ -470,8 +470,16 @@ function buildVideoFields(name){
  document.getElementById('file').accept='video/*';
 }
 function setupVideoTimeline(){
- const track=document.getElementById('video-timeline-track');if(!track)return;
+ const track=document.getElementById('video-timeline-track');if(!track||!videoElement)return;
  let active=null;
+ videoElement.className='timeline-player';videoElement.controls=false;videoElement.playsInline=true;videoElement.preload='metadata';
+ track.insertBefore(videoElement,track.querySelector('.timeline-shade'));
+ const playButton=document.getElementById('video-timeline-play');
+ playButton.onclick=async()=>{if(videoElement.paused){try{await videoElement.play()}catch(e){console.warn(e)}}else videoElement.pause()};
+ videoElement.addEventListener('timeupdate',renderVideoTimeline);
+ videoElement.addEventListener('play',()=>playButton.textContent='Ⅱ');
+ videoElement.addEventListener('pause',()=>playButton.textContent='▶');
+ videoElement.addEventListener('ended',()=>playButton.textContent='▶');
  const update=(which,ratio)=>{
   const duration=videoElement?.duration||0;if(!duration)return;
   let a=Number(document.getElementById('video-start').value)||0,b=Number(document.getElementById('video-end').value)||duration;
@@ -489,9 +497,9 @@ function setupVideoTimeline(){
   handle.addEventListener('pointercancel',()=>{active=null});
  });
  track.addEventListener('pointerdown',e=>{
-  if(e.target.classList.contains('timeline-handle'))return;
-  const r=ratioFromEvent(e),a=Number(document.getElementById('video-start').value),b=Number(document.getElementById('video-end').value);
-  update(Math.abs(r-a/(videoElement.duration||1))<Math.abs(r-b/(videoElement.duration||1))?'start':'end',r);
+  if(e.target.closest('.timeline-handle')||e.target.closest('.timeline-controls'))return;
+  const r=ratioFromEvent(e),duration=videoElement.duration||1;
+  videoElement.currentTime=r*duration;
  });
 }
 function renderVideoTimeline(){
@@ -506,6 +514,8 @@ function renderVideoTimeline(){
  document.getElementById('video-timeline-selection').style.width=(right-left)+'%';
  document.getElementById('video-left-shade').style.left='0';document.getElementById('video-left-shade').style.width=left+'%';
  document.getElementById('video-right-shade').style.left=right+'%';document.getElementById('video-right-shade').style.width=(100-right)+'%';
+ const playhead=document.getElementById('video-playhead');if(playhead)playhead.style.left=((videoElement.currentTime/duration)*100)+'%';
+ const clock=document.getElementById('video-timeline-clock');if(clock)clock.textContent=formatTrimTime(videoElement.currentTime)+' / '+formatTrimTime(duration);
 }
 async function createVideoFilmstrip(){
  const container=document.getElementById('video-timeline-frames');if(!container||!videoElement)return;
