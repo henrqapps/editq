@@ -166,7 +166,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 @media(max-width:760px){.language-switch{min-height:36px;padding:2px}.language-switch button{min-width:32px;height:30px;padding:0 7px}}
 
 .seo-content{margin-top:34px;padding:26px 28px;border:1px solid #39320b;border-left:3px solid #ffd600;border-radius:16px;background:linear-gradient(135deg,#111 0%,#171505 100%);color:#e9e9e9}.seo-content .seo-kicker{font-size:11px;font-weight:900;letter-spacing:1.5px;color:#ffe000}.seo-content h2{font-size:23px;line-height:1.25;margin:8px 0 10px;color:#fff}.seo-content>p,.seo-content li{color:#bdbdbd;font-size:14px}.seo-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}.seo-feature-grid article{padding:16px;border:1px solid #353535;border-radius:12px;background:#111}.seo-feature-grid h3,.seo-content>h3{font-size:15px;color:#ffe000;margin:0 0 7px}.seo-feature-grid p{font-size:13px;color:#bdbdbd;margin:0}.seo-content ul{padding-left:20px}.seo-content li{margin:7px 0}.seo-content a{color:#ffe000;font-weight:700}@media(max-width:760px){.seo-content{padding:20px}.seo-feature-grid{grid-template-columns:1fr}}
-</style>
+.bg-remove-info{grid-column:1/-1;display:grid;gap:10px}.bg-remove-info p{margin:0;color:var(--muted);font-size:13px}.bg-remove-info .editor-field{max-width:320px}.transparent-preview{background-color:#f5f5f5!important;background-image:linear-gradient(45deg,#d7d7d7 25%,transparent 25%),linear-gradient(-45deg,#d7d7d7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d7d7d7 75%),linear-gradient(-45deg,transparent 75%,#d7d7d7 75%)!important;background-size:20px 20px!important;background-position:0 0,0 10px,10px -10px,-10px 0!important}</style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6962290774123964" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -276,6 +276,7 @@ const data=[
 ['Redimensionar imagem','image','Ajuste altura e largura','⤢','blue',false],
 ['Converter imagem','image','JPG, PNG e WEBP','⇄','blue',false],
 ['Cortar imagem','image','Enquadre sua imagem','⌗','lav',false],
+['Remover fundo','image','Remova o fundo automaticamente','✦','lav',false],
 ['Cortar vídeo','video','Remova partes do vídeo','✂','peach',false],
 ['Comprimir vídeo','video','Reduza o tamanho do vídeo','⇩','peach',false],
 ['Converter vídeo','video','Exporte em MP4','⇄','blue',false],
@@ -459,6 +460,8 @@ function buildFields(name){
   content=`<label class="editor-field">Formato desejado<select id="format"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WEBP</option></select></label><label class="editor-field">Qualidade (JPG/WEBP)<input id="quality" type="range" min="10" max="100" value="85"></label>`;
  }else if(name==='Cortar imagem'){
   content=`<div class="crop-instructions"><b>Selecione a área que deseja manter</b><p>Arraste a seleção para mover. Use as alças dos cantos para ajustar o corte.</p></div><input id="crop-x" type="hidden" value="0"><input id="crop-y" type="hidden" value="0"><input id="crop-w" type="hidden" value="1"><input id="crop-h" type="hidden" value="1">`;
+ }else if(name==='Remover fundo'){
+  content=`<div class="bg-remove-info"><b>Remova o fundo com IA</b><p>A imagem é processada no seu navegador. Na primeira utilização, será necessário baixar o modelo de IA (aproximadamente 100 MB), que ficará armazenado em cache.</p><label class="editor-field">Fundo do resultado<select id="bg-output"><option value="transparent">Transparente (PNG)</option><option value="#ffffff">Branco</option><option value="#000000">Preto</option></select></label><p class="notice">Sua imagem não é enviada para um servidor.</p></div>`;
  }else if(name==='Imagem para PDF'){
   content=`<p class="notice">Converte a imagem para uma página PDF no tamanho da imagem. (A exportação PDF será ativada na próxima etapa.)</p>`;
  }else{
@@ -613,9 +616,55 @@ function initImageCropper(naturalW,naturalH,initial=null){
  };
  const finish=()=>{mode=null;start=null};box.onpointerup=finish;box.onpointercancel=finish;sync();
 }
+async function processBackgroundRemoval(){
+ if(!sourceFile){alert('Escolha uma imagem primeiro.');return}
+ const processBtn=document.getElementById('process-btn');
+ processBtn.disabled=true;processBtn.textContent='Removendo fundo…';
+ startProcessingPopup(activeTool);
+ updateProcessing(2,'Preparando a inteligência artificial…','Inicialização');
+ try{
+  const {removeBackground}=await import('https://esm.sh/@bg0/browser@0.1.2?bundle');
+  const cutout=await removeBackground(sourceFile,{
+   model:'lite',
+   quality:'quality',
+   onProgress:p=>{
+    const percent=Math.max(3,Math.min(94,Math.round((p.progress||0)*100)));
+    const stage=p.stage==='downloading'?'Download do modelo':p.stage==='processing'?'Remoção do fundo':p.stage==='finishing'?'Finalizando':'Preparação';
+    updateProcessing(percent,p.message||'Processando imagem…',stage);
+   }
+  });
+  let output=cutout.blob;
+  const background=document.getElementById('bg-output')?.value||'transparent';
+  if(background!=='transparent'){
+   const bitmap=await createImageBitmap(output);
+   const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+   const ctx=canvas.getContext('2d');ctx.fillStyle=background;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0);bitmap.close();
+   output=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Não foi possível gerar a imagem.')),'image/png'));
+  }
+  resultBlob=output;
+  if(resultUrl)URL.revokeObjectURL(resultUrl);
+  resultUrl=URL.createObjectURL(output);
+  const previewWrap=document.querySelector('#image-controls .preview-wrap');
+  previewWrap.classList.add('transparent-preview');
+  let preview=document.getElementById('image-preview');
+  if(!preview){previewWrap.innerHTML='<img id="image-preview" alt="Resultado sem fundo" style="display:block;max-width:100%;max-height:62vh;object-fit:contain"><div class="result-meta" id="result-meta"></div>';preview=document.getElementById('image-preview')}
+  preview.src=resultUrl;preview.style.display='block';
+  const empty=document.getElementById('preview-empty');if(empty)empty.style.display='none';
+  const meta=document.getElementById('result-meta');if(meta)meta.textContent='PNG · '+cutout.width+' × '+cutout.height+' px · '+formatBytes(output.size)+(background==='transparent'?' · Fundo transparente':' · Fundo aplicado');
+  document.getElementById('download-btn').disabled=false;
+  recordHistory(activeTool,sourceFile.name,'Fundo removido',formatBytes(output.size));
+  finishProcessing();
+ }catch(error){
+  console.error(error);
+  failProcessing(new Error('Não foi possível remover o fundo. Verifique sua conexão e tente novamente. Se o modelo falhar ao carregar, atualize a página e repita.'));
+ }finally{
+  processBtn.disabled=false;processBtn.textContent='Processar imagem';
+ }
+}
 function processImage(){
  if(['Cortar áudio','Converter áudio','Ajustar volume','Alterar velocidade','Juntar áudios'].includes(activeTool)){processAudio();return}
  if(['Cortar vídeo','Comprimir vídeo','Converter vídeo','Extrair áudio','Redimensionar vídeo'].includes(activeTool)){processVideo();return}
+ if(activeTool==='Remover fundo'){processBackgroundRemoval();return}
  if(!sourceImage){alert('Escolha uma imagem primeiro.');return}
  let sx=0,sy=0,sw=sourceImage.naturalWidth,sh=sourceImage.naturalHeight;
  let outW=sw,outH=sh;
