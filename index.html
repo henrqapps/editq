@@ -625,9 +625,8 @@ async function processBackgroundRemoval(){
  startProcessingPopup(activeTool);
  updateProcessing(2,'Preparando a inteligência artificial…','Inicialização');
  try{
-  const {removeBackground}=await import('https://esm.sh/@bg0/browser@0.1.2?bundle');
+  const {removeBackground}=await import('https://esm.sh/@bg0/browser@0.1.1?bundle');
   const cutout=await removeBackground(sourceFile,{
-   model:'lite',
    quality:'quality',
    onProgress:p=>{
     const percent=Math.max(3,Math.min(94,Math.round((p.progress||0)*100)));
@@ -657,8 +656,9 @@ async function processBackgroundRemoval(){
   recordHistory(activeTool,sourceFile.name,'Fundo removido',formatBytes(output.size));
   finishProcessing();
  }catch(error){
-  console.error(error);
-  failProcessing(new Error('Não foi possível remover o fundo. Verifique sua conexão e tente novamente. Se o modelo falhar ao carregar, atualize a página e repita.'));
+  console.error('EditQ background removal error:',error);
+  const detail=error?.message||error?.code||String(error||'Erro desconhecido');
+  failProcessing(new Error('Não foi possível remover o fundo: '+detail+'. Verifique a conexão e tente novamente.'));
  }finally{
   processBtn.disabled=false;processBtn.textContent='Processar imagem';
  }
