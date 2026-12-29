@@ -11,9 +11,15 @@ async function getFFmpeg(onLog) {
     ffmpeg.on("log", ({ message }) => onLog?.({ message }));
     ffmpeg.on("progress", ({ progress }) => onLog?.({ message: `Processando vídeo: ${Math.round(progress * 100)}%` }));
     const base = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+    // The browser blocks a Worker created directly from a cross-origin CDN URL.
+    // Bootstrap a same-origin Blob worker, then import the official ESM worker.
+    const workerModuleURL = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/worker.js";
+    const workerBootstrap = new Blob([`import("${workerModuleURL}");`], { type: "text/javascript" });
+    const classWorkerURL = URL.createObjectURL(workerBootstrap);
     await ffmpeg.load({
       coreURL: await toBlobURL(`${base}/ffmpeg-core.js`, "text/javascript"),
-      wasmURL: await toBlobURL(`${base}/ffmpeg-core.wasm`, "application/wasm")
+      wasmURL: await toBlobURL(`${base}/ffmpeg-core.wasm`, "application/wasm"),
+      classWorkerURL
     });
     ffmpegInstance = ffmpeg;
     return ffmpeg;
