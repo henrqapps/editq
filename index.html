@@ -379,6 +379,19 @@ function buildFields(name){
  }
  fields.innerHTML=content;
 }
+function bindResizeAspectRatio(){
+ const width=document.getElementById('width'),height=document.getElementById('height'),lock=document.getElementById('keep-ratio');
+ if(!width||!height||!lock||!sourceImage)return;
+ const ratio=sourceImage.naturalWidth/sourceImage.naturalHeight;
+ const sync=(changed)=>{
+  if(!lock.checked||!ratio)return;
+  if(changed==='width'&&width.value)height.value=String(Math.max(1,Math.round(Number(width.value)/ratio)));
+  if(changed==='height'&&height.value)width.value=String(Math.max(1,Math.round(Number(height.value)*ratio)));
+ };
+ width.addEventListener('input',()=>sync('width'));
+ height.addEventListener('input',()=>sync('height'));
+ lock.addEventListener('change',()=>{if(lock.checked)sync('width')});
+}
 function resetEditor(){
  sourceImage=null;sourceFile=null;resultBlob=null;
  if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;
@@ -458,6 +471,7 @@ document.getElementById('file').addEventListener('change',async e=>{
  img.onload=()=>{
   sourceImage=img;const w=document.getElementById('width'),h=document.getElementById('height');
   if(w)w.value=img.naturalWidth;if(h)h.value=img.naturalHeight;
+  if(activeTool==='Redimensionar imagem')bindResizeAspectRatio();
   const cw=document.getElementById('crop-w'),ch=document.getElementById('crop-h');
   if(cw)cw.value=img.naturalWidth;if(ch)ch.value=img.naturalHeight;
   document.getElementById('process-btn').disabled=false;setEditorStage(true);
