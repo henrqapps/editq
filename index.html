@@ -355,8 +355,8 @@ const categoryNames={all:'Visão geral',image:'Imagem',video:'Vídeo',audio:'Áu
 function updateBreadcrumb(section='all'){
  const crumb=document.querySelector('.crumb');if(!crumb)return;
  const label=categoryNames[section]||'Visão geral';
- crumb.innerHTML='Workspace <span style="color:#c4c8d2">/</span> '+label;
- if(window.EditQTranslate?.get()==='en')window.EditQTranslate.apply?.(crumb,'en');
+ const breadcrumb='Workspace / '+label;
+ crumb.textContent=window.EditQTranslate?.tr(breadcrumb)||breadcrumb;
 }
 function setFilter(f,options={}){
  if(!categoryRoutes[f])f='all';
