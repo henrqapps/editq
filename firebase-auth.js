@@ -52,6 +52,7 @@ if (validConfig) {
       const wasSignedOut = !currentUser;
       currentUser = user;
       window.EditQAuth.currentUser = user;
+      if (user) window.migrateGuestHistory?.(user.uid);
       window.renderAccount?.();
       window.updateProcessingAccess?.();
       if (user) {
