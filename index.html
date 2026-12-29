@@ -140,6 +140,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  .category-tabs .tab{flex:1 1 calc(50% - 8px);padding:10px 12px;min-height:42px}
 }
 
+
+.top-actions{gap:10px}.account-header-btn{min-height:40px;padding:9px 17px;font-weight:800;white-space:nowrap}.top-actions #header-register-button{background:#191919!important;border:1px solid #555!important;color:#f5f5f5!important}.top-actions #header-register-button:hover{border-color:#ffe000!important;color:#ffe34a!important;background:#242000!important}.top-actions #header-account-button{background:linear-gradient(110deg,#ffe83c,#ffd000)!important;color:#080808!important;border:1px solid #ffe75a!important;box-shadow:0 3px 14px #ffd60024}
+@media(max-width:760px){.top-actions{gap:7px}.account-header-btn{padding:8px 11px;font-size:12px}.search{width:min(190px,30vw)}}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6962290774123964" crossorigin="anonymous"></script>
 </head>
@@ -156,7 +159,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  </nav></div>
 </aside>
 <main>
- <header class="topbar"><div class="crumb">Workspace <span style="color:#c4c8d2">/</span> Visão geral</div><div class="top-actions"><div class="search"><span>⌕</span><input id="search" placeholder="Buscar ferramenta..."></div><button class="primary account-header-btn" id="header-account-button" onclick="handleHeaderAccount()">Entrar</button><div class="avatar" id="header-avatar" style="display:none">Q</div></div></header>
+ <header class="topbar"><div class="crumb">Workspace <span style="color:#c4c8d2">/</span> Visão geral</div><div class="top-actions"><div class="search"><span>⌕</span><input id="search" placeholder="Buscar ferramenta..."></div><button class="secondary account-header-btn" id="header-register-button" onclick="openAuth('signup')">Registrar-se</button><button class="primary account-header-btn" id="header-account-button" onclick="handleHeaderAccount()">Entrar</button><div class="avatar" id="header-avatar" style="display:none">Q</div></div></header>
  <div id="workspace-content">
  <div id="overview-highlights"><section class="hero"><div class="hero-copy"><div class="eyebrow">Seu estúdio de edição online</div><h1>Ideias incríveis.<br>Criações sem limites.</h1><p>Edite imagens, vídeos e áudios em um só lugar, direto do navegador.</p><button class="primary" onclick="document.getElementById('tool-section').scrollIntoView({behavior:'smooth'})">Explorar ferramentas&nbsp; →</button></div><div class="hero-art"><div class="art-card">✦</div></div></section>
  <div class="section-head"><div><h2>Comece por aqui</h2><p>As ferramentas mais usadas, sempre à mão.</p></div></div>
@@ -260,7 +263,7 @@ let videoFile=null, videoElement=null, videoResultUrl=null, videoStream=null;
 function showWorkspace(){document.getElementById('workspace-content').style.display='block';document.getElementById('account-page').style.display='none';document.querySelector('.crumb').textContent='Workspace / Visão geral';document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.filter==='all'));}
 function showAccount(){if(!window.EditQAuth?.currentUser){openAuth();return}document.getElementById('workspace-content').style.display='none';document.getElementById('account-page').style.display='block';document.querySelector('.crumb').textContent='Workspace / Minha conta';document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.id==='account-nav'));renderAccount();}
 function handleHeaderAccount(){if(window.EditQAuth?.currentUser)showAccount();else openAuth();}
-function updateAccountHeader(){const u=window.EditQAuth?.currentUser,btn=document.getElementById('header-account-button'),avatar=document.getElementById('header-avatar');if(!btn)return;btn.textContent=u?'Minha conta':'Entrar';btn.title=u?(u.displayName||u.email||'Minha conta'):'Entrar na sua conta';if(avatar){avatar.style.display=u?'grid':'none';avatar.textContent=(u.displayName||u.email||'Q').trim().charAt(0).toUpperCase();}}
+function updateAccountHeader(){const u=window.EditQAuth?.currentUser,btn=document.getElementById('header-account-button'),register=document.getElementById('header-register-button'),avatar=document.getElementById('header-avatar');if(!btn)return;if(register)register.style.display=u?'none':'inline-flex';btn.textContent=u?'Minha conta':'Entrar';btn.title=u?(u.displayName||u.email||'Minha conta'):'Entrar na sua conta';if(avatar){avatar.style.display=u?'grid':'none';avatar.textContent=(u.displayName||u.email||'Q').trim().charAt(0).toUpperCase();}}
 function historyKey(){return 'editq-history-'+(window.EditQAuth?.currentUser?.uid||'guest')}
 function migrateGuestHistory(uid){try{const guest=JSON.parse(localStorage.getItem('editq-history-guest')||'[]');if(!guest.length)return;const key='editq-history-'+uid;const current=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify([...guest,...current].slice(0,50)));localStorage.removeItem('editq-history-guest');}catch(e){console.warn('Não foi possível migrar o histórico local.',e)}}
 function recordHistory(tool,input,output,size){const key=historyKey();let items=[];try{items=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){}items.unshift({tool:tool,input:input,output:output,size:size,date:new Date().toISOString()});localStorage.setItem(key,JSON.stringify(items.slice(0,50)));}
@@ -328,7 +331,7 @@ function showProcessingResultPreview(){
 }
 function finishProcessing(){updateProcessing(100,'Processamento concluído!','Concluído');const m=document.getElementById('processing-modal');m.dataset.done='1';m.dataset.failed='0';showProcessingResultPreview();updateProcessingAccess();}
 
-function openAuth(){document.getElementById('auth-modal').classList.add('show')}
+function openAuth(mode='login'){const modal=document.getElementById('auth-modal');const heading=modal.querySelector('.modal-head b');const signup=document.getElementById('email-signup');const login=document.getElementById('email-login');heading.textContent=mode==='signup'?'Crie sua conta gratuita':'Entre na sua conta';signup.classList.toggle('primary',mode==='signup');signup.classList.toggle('secondary',mode!=='signup');login.classList.toggle('primary',mode!=='signup');login.classList.toggle('secondary',mode==='signup');modal.classList.add('show')}
 function closeAuth(){document.getElementById('auth-modal').classList.remove('show')}
 function requestDownload(){
   if(!resultBlob){alert('Primeiro processe seu arquivo.');return}
