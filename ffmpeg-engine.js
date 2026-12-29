@@ -24,7 +24,8 @@ async function fetchAsset(url, label, onLog, timeoutMs = 90000) {
         message: label + ": " + Math.round(received / total * 100) + "%"
       });
     }
-    return new Blob(chunks);
+    const mimeType = url.endsWith(".wasm") ? "application/wasm" : "text/javascript";
+    return new Blob(chunks, { type: mimeType });
   } catch (error) {
     if (error.name === "AbortError") throw new Error("Tempo limite ao baixar " + label + ". Verifique sua conexão ou tente novamente.");
     throw error;
