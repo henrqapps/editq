@@ -427,44 +427,62 @@ async function processVideo(){
  if(activeTool==='Cortar vídeo' && (start>=end||start>=duration)){alert('Confira os tempos de início e fim.');return}
  end=Math.min(end,duration);
  const inputExt=(videoFile.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4';
- const inputName=`input.${inputExt}`;
+ const inputName='input.'+inputExt;
  let outputName='editq-output.mp4';
  let args=[];
  if(activeTool==='Extrair áudio'){
-  outputName='editq-audio.m4a';
-  args=['-i',inputName,'-vn','-c:a','aac','-b:a','192k',outputName];
+  outputName='editq-audio.m4a';args=['-i',inputName,'-vn','-c:a','aac','-b:a','192k',outputName];
  }else if(activeTool==='Cortar vídeo'){
   outputName='editq-corte.mp4';
-  args=['-ss',String(start),'-i',inputName,'-t',String(Math.max(.1,end-start)),'-c:v','libx264','-preset','ultrafast','-crf','26','-c:a','aac','-movflags','+faststart',outputName];
+  // Stream copy is much faster and preserves the original quality. The cut may align to a keyframe.
+  args=['-ss',String(start),'-i',inputName,'-t',String(Math.max(.1,end-start)),'-map','0','-c','copy','-avoid_negative_ts','make_zero','-movflags','+faststart',outputName];
  }else if(activeTool==='Comprimir vídeo'){
   outputName='editq-comprimido.mp4';
-  args=['-i',inputName,'-c:v','libx264','-preset','ultrafast','-crf','30','-c:a','aac','-b:a','128k','-movflags','+faststart',outputName];
+  args=['-i',inputName,'-c:v','libx264','-preset','ultrafast','-crf','20','-c:a','aac','-b:a','160k','-movflags','+faststart',outputName];
  }else if(activeTool==='Redimensionar vídeo'){
   const w=Math.max(16,Number(document.getElementById('video-width')?.value)||videoElement.videoWidth);
   const h=Math.max(16,Number(document.getElementById('video-height')?.value)||videoElement.videoHeight);
   outputName='editq-redimensionado.mp4';
-  args=['-i',inputName,'-vf',`scale=${w}:${h}`,'-c:v','libx264','-preset','ultrafast','-crf','26','-c:a','aac','-movflags','+faststart',outputName];
+  args=['-i',inputName,'-vf','scale='+w+':'+h,'-c:v','libx264','-preset','ultrafast','-crf','20','-c:a','aac','-movflags','+faststart',outputName];
  }else{
   outputName='editq-convertido.mp4';
-  args=['-i',inputName,'-c:v','libx264','-preset','ultrafast','-crf','26','-c:a','aac','-movflags','+faststart',outputName];
+  args=['-i',inputName,'-c:v','libx264','-preset','ultrafast','-crf','20','-c:a','aac','-movflags','+faststart',outputName];
  }
  const processBtn=document.getElementById('process-btn');
  processBtn.disabled=true;processBtn.textContent='Processando vídeo…';
- document.getElementById('video-meta').textContent='Carregando o mecanismo de vídeo. Arquivos grandes podem demorar.';
+ document.getElementById('video-meta').textContent='Preparando vídeo...';
+ startProcessingPopup(activeTool);
+ updateProcessing(1,'Carregando o mecanismo de vídeo...','Inicialização');
  try{
-  const blob=await window.EditQFFmpeg.run(videoFile,inputName,outputName,args,(message)=>{
-   if(message?.message)document.getElementById('video-meta').textContent=message.message;
-  });
+  let blob;
+  const report=function(message){
+   if(message?.stage)document.getElementById('processing-stage').textContent=message.stage;
+   if(message?.message){document.getElementById('processing-status').textContent=message.message;document.getElementById('video-meta').textContent=message.message;}
+   if(message?.progress!==undefined)updateProcessing(message.progress*100,'Processando vídeo...','Codificação');
+  };
+  try{
+   blob=await window.EditQFFmpeg.run(videoFile,inputName,outputName,args,report);
+  }catch(firstError){
+   if(activeTool!=='Cortar vídeo')throw firstError;
+   // Some source codecs cannot be copied into MP4. Fall back to a fast, high-quality encode.
+   document.getElementById('processing-status').textContent='Este vídeo precisa ser convertido para MP4. Aplicando modo rápido...';
+   document.getElementById('processing-stage').textContent='Conversão de compatibilidade';
+   const fallback=['-ss',String(start),'-i',inputName,'-t',String(Math.max(.1,end-start)),'-c:v','libx264','-preset','ultrafast','-crf','18','-c:a','aac','-movflags','+faststart',outputName];
+   blob=await window.EditQFFmpeg.run(videoFile,inputName,outputName,fallback,report);
+  }
   resultBlob=blob;
   if(videoResultUrl)URL.revokeObjectURL(videoResultUrl);
   videoResultUrl=URL.createObjectURL(blob);
-  const preview=document.getElementById('video-preview');
-  preview.src=videoResultUrl;preview.style.display='block';preview.controls=true;
-  document.getElementById('video-meta').textContent=`Resultado MP4 · ${formatBytes(blob.size)} · Processado localmente`;
+  const preview=document.getElementById('video-preview');preview.src=videoResultUrl;preview.style.display='block';preview.controls=true;
+  document.getElementById('video-meta').textContent='Resultado pronto · '+formatBytes(blob.size)+' · Processado localmente';
   document.getElementById('download-btn').disabled=false;
+  recordHistory(activeTool,videoFile.name,outputName,formatBytes(blob.size));
+  finishProcessing();
  }catch(err){
   console.error(err);
-  alert('Não foi possível processar este vídeo. Tente um arquivo menor ou outro formato. Confira também se o navegador permite carregar o mecanismo FFmpeg.');
+  document.getElementById('processing-status').textContent='Não foi possível concluir o processamento.';
+  document.getElementById('processing-detail').textContent=err?.message||'Verifique o arquivo e tente novamente.';
+  document.getElementById('processing-stage').textContent='Falha';
  }finally{
   processBtn.disabled=false;processBtn.textContent='Processar vídeo';
  }
