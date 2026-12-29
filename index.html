@@ -143,6 +143,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 
 .top-actions{gap:10px}.account-header-btn{min-height:40px;padding:9px 17px;font-weight:800;white-space:nowrap}.top-actions #header-register-button{background:#191919!important;border:1px solid #555!important;color:#f5f5f5!important}.top-actions #header-register-button:hover{border-color:#ffe000!important;color:#ffe34a!important;background:#242000!important}.top-actions #header-account-button{background:linear-gradient(110deg,#ffe83c,#ffd000)!important;color:#080808!important;border:1px solid #ffe75a!important;box-shadow:0 3px 14px #ffd60024}
 @media(max-width:760px){.top-actions{gap:7px}.account-header-btn{padding:8px 11px;font-size:12px}.search{width:min(190px,30vw)}}
+
+.language-toggle{min-width:48px;background:#191919!important;color:#ffe23b!important;border:1px solid #756300!important;font-weight:900!important;letter-spacing:.4px}.language-toggle:hover{background:#292300!important;border-color:#ffe000!important;box-shadow:0 0 14px #ffd60030}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6962290774123964" crossorigin="anonymous"></script>
 </head>
@@ -277,7 +279,7 @@ function renderAccount(){
  document.getElementById('account-signout').style.display=u?'inline-flex':'none';
  const photo=document.getElementById('account-photo'),fallback=document.getElementById('account-photo-fallback');
  photo.src=u?.photoURL||'';photo.style.display=u?.photoURL?'block':'none';fallback.style.display=u?.photoURL?'none':'grid';
- document.getElementById('account-created').textContent=u?.metadata?.creationTime?'Membro desde '+new Date(u.metadata.creationTime).toLocaleDateString('pt-BR'):'';
+ document.getElementById('account-created').textContent=u?.metadata?.creationTime?'Membro desde '+new Date(u.metadata.creationTime).toLocaleDateString(window.EditQTranslate?.get()==='en'?'en-US':'pt-BR'):'';
  updateAccountHeader();
  let items=[];try{items=JSON.parse(localStorage.getItem(historyKey())||'[]')}catch(e){}
  const imageCount=items.filter(x=>/imagem/i.test(x.tool||'')).length;
@@ -285,10 +287,10 @@ function renderAccount(){
  document.getElementById('account-images').textContent=imageCount;
  document.getElementById('account-media').textContent=items.length-imageCount;
  document.getElementById('account-history').innerHTML=items.length?items.map(function(x){
-  const date=new Date(x.date),dateLabel=isNaN(date.getTime())?'Data indisponível':date.toLocaleString('pt-BR');
+  const date=new Date(x.date),dateLabel=isNaN(date.getTime())?'Data indisponível':date.toLocaleString(window.EditQTranslate?.get()==='en'?'en-US':'pt-BR');
   const category=/imagem/i.test(x.tool||'')?'Imagem':/áudio/i.test(x.tool||'')?'Áudio':'Vídeo';
   const symbol=category==='Imagem'?'▧':category==='Áudio'?'♫':'▷';
-  return '<div class="history-row"><div style="display:flex;align-items:center;gap:12px;min-width:0"><div class="account-stat-icon '+(category==='Imagem'?'lav':category==='Áudio'?'mint':'blue')+'" style="width:38px;height:38px;flex:0 0 38px">'+symbol+'</div><div style="min-width:0"><b>'+safeText(x.tool)+'</b><div class="account-muted">'+safeText(x.input||'Arquivo')+' → '+safeText(x.output||'Concluído')+'</div><div class="account-muted">'+dateLabel+'</div></div></div><b>'+safeText(x.size||'')+'</b></div>';
+  return '<div class="history-row"><div style="display:flex;align-items:center;gap:12px;min-width:0"><div class="account-stat-icon '+(category==='Imagem'?'lav':category==='Áudio'?'mint':'blue')+'" style="width:38px;height:38px;flex:0 0 38px">'+symbol+'</div><div style="min-width:0"><b>'+safeText(window.EditQTranslate?.tr(x.tool)||x.tool)+'</b><div class="account-muted">'+safeText(x.input||'Arquivo')+' → '+safeText(x.output||'Concluído')+'</div><div class="account-muted">'+dateLabel+'</div></div></div><b>'+safeText(x.size||'')+'</b></div>';
  }).join(''):'<div class="account-empty"><div>✦</div><h3>Sua jornada começa aqui</h3><p>Quando você concluir uma edição, ela aparecerá nesta lista.</p><button class="primary" onclick="showWorkspace()">Explorar ferramentas</button></div>';
 }
 function clearAccountHistory(){localStorage.removeItem(historyKey());renderAccount();}
