@@ -112,9 +112,9 @@ main{margin-left:250px;width:calc(100% - 250px);padding:26px 42px 60px;max-width
 <p id="auth-status" class="notice" aria-live="polite">O login só será ativado depois de inserir suas chaves públicas de configuração do Firebase em firebase-config.js.</p>
 </div></div>
 <div class="modal processing-modal" id="processing-modal"><div class="modal-box" style="width:min(460px,100%)">
- <div class="modal-head"><b id="processing-title">Processando seu arquivo</b></div><p id="processing-status">Preparando...</p>
+ <div class="modal-head"><b id="processing-title">Processando seu arquivo</b><button class="close" type="button" aria-label="Fechar" onclick="closeProcessingPopup()">×</button></div><p id="processing-status">Preparando...</p>
  <div class="progress-track"><div class="progress-fill" id="processing-fill"></div></div><div class="progress-meta"><span id="processing-stage">Preparação</span><strong id="processing-percent">0%</strong></div>
- <p id="processing-detail" class="notice">Não feche esta janela durante o processamento.</p><div class="editor-actions"><button class="secondary" id="processing-login" style="display:none" onclick="openAuth()">Entrar para liberar o download</button><button class="primary" id="processing-download" style="display:none" onclick="downloadProcessedFile()">Baixar resultado</button></div>
+ <p id="processing-detail" class="notice">Não feche esta janela durante o processamento.</p><div class="editor-actions" id="processing-actions"><button class="secondary" id="processing-close" type="button" onclick="closeProcessingPopup()">Fechar</button><button class="secondary" id="processing-retry" type="button" style="display:none" onclick="retryProcessing()">Tentar novamente</button><button class="secondary" id="processing-login" style="display:none" onclick="openAuth()">Entrar para liberar o download</button><button class="primary" id="processing-download" style="display:none" onclick="downloadProcessedFile()">Baixar resultado</button></div>
 </div></div>
 <script>
 const data=[
@@ -144,10 +144,12 @@ function recordHistory(tool,input,output,size){const key=historyKey();let items=
 function safeText(v){return String(v||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]});}
 function renderAccount(){const u=window.EditQAuth?.currentUser;document.getElementById('account-name').textContent=u?(u.displayName||'Usuário EditQ'):'Entre na sua conta';document.getElementById('account-email').textContent=u?(u.email||''):'Faça login para ver seus dados.';document.getElementById('account-photo').src=u?.photoURL||'';document.getElementById('account-created').textContent=u?.metadata?.creationTime?'Conta criada em '+new Date(u.metadata.creationTime).toLocaleDateString('pt-BR'):'';let items=[];try{items=JSON.parse(localStorage.getItem(historyKey())||'[]')}catch(e){}document.getElementById('account-history').innerHTML=items.length?items.map(function(x){return '<div class="history-row"><div><b>'+safeText(x.tool)+'</b><div class="account-muted">'+safeText(x.input)+' → '+safeText(x.output)+'</div><div class="account-muted">'+new Date(x.date).toLocaleString('pt-BR')+'</div></div><b>'+safeText(x.size)+'</b></div>'}).join(''):'<p class="account-muted">Nenhuma atividade registrada ainda.</p>';}
 function clearAccountHistory(){localStorage.removeItem(historyKey());renderAccount();}
-function updateProcessingAccess(){const done=document.getElementById('processing-modal')?.dataset.done==='1';const signed=!!window.EditQAuth?.currentUser;document.getElementById('processing-download').style.display=done&&signed?'block':'none';document.getElementById('processing-login').style.display=done&&!signed?'block':'none';}
-function startProcessingPopup(title){const m=document.getElementById('processing-modal');m.dataset.done='0';document.getElementById('processing-title').textContent=title;document.getElementById('processing-status').textContent='Preparando o arquivo...';document.getElementById('processing-stage').textContent='Preparação';document.getElementById('processing-percent').textContent='0%';document.getElementById('processing-fill').style.width='0%';document.getElementById('processing-detail').textContent='O processamento acontece no seu navegador. Não feche esta janela.';document.getElementById('processing-login').style.display='none';document.getElementById('processing-download').style.display='none';m.classList.add('show');}
+function updateProcessingAccess(){const m=document.getElementById('processing-modal');const done=m?.dataset.done==='1';const failed=m?.dataset.failed==='1';const signed=!!window.EditQAuth?.currentUser;document.getElementById('processing-download').style.display=done&&signed?'block':'none';document.getElementById('processing-login').style.display=done&&!signed?'block':'none';document.getElementById('processing-retry').style.display=failed?'block':'none';document.getElementById('processing-close').style.display=failed||done?'block':'none';}
+function closeProcessingPopup(){document.getElementById('processing-modal').classList.remove('show');}
+function retryProcessing(){closeProcessingPopup();if(typeof processVideo==='function')processVideo();}
+function startProcessingPopup(title){const m=document.getElementById('processing-modal');m.dataset.done='0';m.dataset.failed='0';document.getElementById('processing-title').textContent=title;document.getElementById('processing-status').textContent='Preparando o arquivo...';document.getElementById('processing-stage').textContent='Preparação';document.getElementById('processing-percent').textContent='0%';document.getElementById('processing-fill').style.width='0%';document.getElementById('processing-detail').textContent='O processamento acontece no seu navegador. Não feche esta janela.';document.getElementById('processing-login').style.display='none';document.getElementById('processing-download').style.display='none';document.getElementById('processing-retry').style.display='none';document.getElementById('processing-close').style.display='none';m.classList.add('show');}
 function updateProcessing(percent,status,stage){const p=Math.max(0,Math.min(100,Math.round(percent||0)));document.getElementById('processing-fill').style.width=p+'%';document.getElementById('processing-percent').textContent=p+'%';if(status)document.getElementById('processing-status').textContent=status;if(stage)document.getElementById('processing-stage').textContent=stage;}
-function finishProcessing(){updateProcessing(100,'Processamento concluído!','Concluído');document.getElementById('processing-modal').dataset.done='1';document.getElementById('processing-detail').textContent=window.EditQAuth?.currentUser?'Seu arquivo está pronto para baixar.':'Entre na sua conta para liberar o download.';updateProcessingAccess();}
+function finishProcessing(){updateProcessing(100,'Processamento concluído!','Concluído');document.getElementById('processing-modal').dataset.done='1';document.getElementById('processing-modal').dataset.failed='0';document.getElementById('processing-detail').textContent=window.EditQAuth?.currentUser?'Seu arquivo está pronto para baixar.':'Entre na sua conta para liberar o download.';updateProcessingAccess();}
 
 function openAuth(){document.getElementById('auth-modal').classList.add('show')}
 function closeAuth(){document.getElementById('auth-modal').classList.remove('show')}
@@ -483,9 +485,11 @@ async function processVideo(){
   finishProcessing();
  }catch(err){
   console.error(err);
+  const pm=document.getElementById('processing-modal');pm.dataset.done='0';pm.dataset.failed='1';
   document.getElementById('processing-status').textContent='Não foi possível concluir o processamento.';
-  document.getElementById('processing-detail').textContent=err?.message||'Verifique o arquivo e tente novamente.';
+  document.getElementById('processing-detail').textContent=err?.message||'Verifique o arquivo e tente novamente. Você pode fechar esta janela ou tentar novamente.';
   document.getElementById('processing-stage').textContent='Falha';
+  updateProcessingAccess();
  }finally{
   processBtn.disabled=false;processBtn.textContent='Processar vídeo';
  }
