@@ -50,8 +50,8 @@ async function getFFmpeg(onLog) {
       message: "Processando vídeo: " + Math.round(progress * 100) + "%"
     }));
 
-    const base = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm";
-    const workerModuleURL = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/worker.js";
+    const base = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.9/dist/esm";
+    const classWorkerURL = new URL("/vendor/ffmpeg/worker.js", window.location.origin).href;
     onLog?.({ stage: "Biblioteca", message: "Baixando componentes do mecanismo..." });
 
     const [coreBlob, wasmBlob] = await Promise.all([
@@ -60,8 +60,6 @@ async function getFFmpeg(onLog) {
     ]);
     const coreURL = URL.createObjectURL(coreBlob);
     const wasmURL = URL.createObjectURL(wasmBlob);
-    const workerBootstrap = new Blob(['import("' + workerModuleURL + '");'], { type: "text/javascript" });
-    const classWorkerURL = URL.createObjectURL(workerBootstrap);
 
     onLog?.({ stage: "Inicialização", message: "Iniciando mecanismo de vídeo..." });
     let timeout;
