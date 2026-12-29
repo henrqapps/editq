@@ -200,7 +200,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  <div id="processing-progress-content"><p id="processing-status">Preparando...</p>
  <div class="progress-track"><div class="progress-fill" id="processing-fill"></div></div><div class="progress-meta"><span id="processing-stage">Preparação</span><strong id="processing-percent">0%</strong></div>
  <p id="processing-detail" class="notice">Não feche esta janela durante o processamento.</p></div>
- <section id="processing-result-content" style="display:none"><div class="processing-preview" id="processing-preview"></div><p class="processing-result-note" id="processing-result-note">Seu arquivo está pronto.</p><div class="processing-result-actions"><button class="secondary" id="processing-edit" type="button" onclick="closeProcessingPopup()">Editar novamente</button><button class="secondary" id="processing-login" style="display:none" onclick="openAuth()">Entrar para baixar</button><button class="primary" id="processing-download" style="display:none" onclick="downloadProcessedFile()">Baixar resultado</button></div></section>
+ <section id="processing-result-content" style="display:none"><div class="processing-preview" id="processing-preview"></div><p class="processing-result-note" id="processing-result-note">Seu arquivo está pronto.</p><div class="processing-result-actions"><button class="secondary" id="processing-edit" type="button" onclick="editProcessedAgain()">Editar novamente</button><button class="secondary" id="processing-login" style="display:none" onclick="openAuth()">Entrar para baixar</button><button class="primary" id="processing-download" style="display:none" onclick="downloadProcessedFile()">Baixar resultado</button></div></section>
  <div class="editor-actions" id="processing-actions"><button class="secondary" id="processing-close" type="button" onclick="closeProcessingPopup()">Fechar</button><button class="secondary" id="processing-retry" type="button" style="display:none" onclick="retryProcessing()">Tentar novamente</button></div>
 </div></div>
 <script>
@@ -258,6 +258,20 @@ function clearAccountHistory(){localStorage.removeItem(historyKey());renderAccou
 function signOutEditQ(){if(window.EditQAuth?.signOut)return window.EditQAuth.signOut();alert('Para sair, atualize a sessão do Firebase.');}
 function updateProcessingAccess(){const m=document.getElementById('processing-modal');const done=m?.dataset.done==='1';const failed=m?.dataset.failed==='1';const signed=!!window.EditQAuth?.currentUser;const download=document.getElementById('processing-download'),login=document.getElementById('processing-login'),retry=document.getElementById('processing-retry'),close=document.getElementById('processing-close');if(download)download.style.display=done&&signed?'block':'none';if(login)login.style.display=done&&!signed?'block':'none';if(retry)retry.style.display=failed?'block':'none';if(close)close.style.display=failed?'block':'none';}
 function closeProcessingPopup(){document.getElementById('processing-modal').classList.remove('show');}
+function editProcessedAgain(){
+ closeProcessingPopup();
+ if(activeTool==='Cortar imagem'&&sourceImage&&sourceUrl){
+  const wrap=document.querySelector('#image-controls .preview-wrap');
+  if(wrap){
+   wrap.innerHTML='<div class="crop-stage" id="crop-stage"><img id="crop-source-image" alt="Imagem para recorte"><div class="crop-box" id="crop-box"><i class="crop-handle nw" data-handle="nw"></i><i class="crop-handle ne" data-handle="ne"></i><i class="crop-handle sw" data-handle="sw"></i><i class="crop-handle se" data-handle="se"></i><span class="crop-size-label" id="crop-size-label"></span></div></div><div class="result-meta" id="crop-result-meta"></div>';
+   const img=document.getElementById('crop-source-image');
+   img.onload=()=>initImageCropper(sourceImage.naturalWidth,sourceImage.naturalHeight,{x:Number(document.getElementById('crop-x').value)||0,y:Number(document.getElementById('crop-y').value)||0,w:Number(document.getElementById('crop-w').value)||sourceImage.naturalWidth,h:Number(document.getElementById('crop-h').value)||sourceImage.naturalHeight});
+   img.src=sourceUrl;
+   document.getElementById('crop-result-meta').textContent='Original: '+sourceImage.naturalWidth+' × '+sourceImage.naturalHeight+'px · '+formatBytes(sourceFile?.size||0);
+   document.getElementById('modal').classList.add('crop-mode');
+  }
+ }
+}
 function retryProcessing(){closeProcessingPopup();processImage();}
 function failProcessing(err){const pm=document.getElementById('processing-modal');pm.dataset.done='0';pm.dataset.failed='1';document.getElementById('processing-progress-content').style.display='block';document.getElementById('processing-result-content').style.display='none';document.getElementById('processing-status').textContent='Não foi possível concluir o processamento.';document.getElementById('processing-detail').textContent=err?.message||'Verifique o arquivo e tente novamente.';document.getElementById('processing-stage').textContent='Não concluído';updateProcessingAccess();}
 function startProcessingPopup(title){const m=document.getElementById('processing-modal');m.dataset.done='0';m.dataset.failed='0';document.getElementById('processing-title').textContent=title;document.getElementById('processing-progress-content').style.display='block';document.getElementById('processing-result-content').style.display='none';document.getElementById('processing-status').textContent='Preparando o arquivo...';document.getElementById('processing-stage').textContent='Preparação';document.getElementById('processing-percent').textContent='0%';document.getElementById('processing-fill').style.width='0%';document.getElementById('processing-detail').textContent='O processamento acontece no seu navegador. Não feche esta janela.';document.getElementById('processing-login').style.display='none';document.getElementById('processing-download').style.display='none';document.getElementById('processing-retry').style.display='none';document.getElementById('processing-close').style.display='none';m.classList.add('show');}
@@ -444,11 +458,11 @@ document.getElementById('file').addEventListener('change',async e=>{
  img.onerror=()=>alert('Não foi possível abrir esta imagem.');img.src=sourceUrl;
 });
 function formatBytes(bytes){if(bytes<1024)return bytes+' B';if(bytes<1048576)return (bytes/1024).toFixed(1)+' KB';return (bytes/1048576).toFixed(2)+' MB'}
-function initImageCropper(naturalW,naturalH){
+function initImageCropper(naturalW,naturalH,initial=null){
  const stage=document.getElementById('crop-stage'),box=document.getElementById('crop-box'),img=document.getElementById('crop-source-image');
  if(!stage||!box||!img)return;
  const stageRect=stage.getBoundingClientRect(),w=stageRect.width,h=stageRect.height;
- const crop={x:w*.08,y:h*.08,w:w*.84,h:h*.84};
+ const crop=initial?{x:initial.x*w/naturalW,y:initial.y*h/naturalH,w:initial.w*w/naturalW,h:initial.h*h/naturalH}:{x:w*.08,y:h*.08,w:w*.84,h:h*.84};
  let mode=null,start=null;
  const clamp=()=>{crop.w=Math.max(24,Math.min(crop.w,w-crop.x));crop.h=Math.max(24,Math.min(crop.h,h-crop.y));crop.x=Math.max(0,Math.min(crop.x,w-crop.w));crop.y=Math.max(0,Math.min(crop.y,h-crop.h))};
  const sync=()=>{
