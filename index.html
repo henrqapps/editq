@@ -106,7 +106,7 @@ main{background:transparent}
 .account-header-btn{background:linear-gradient(110deg,#ffe23b,#f2c400)!important;color:#080808!important}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffd600!important;outline-offset:2px}
 @media(max-width:760px){.sidebar{background:#090909!important}.topbar{border-color:#292929}}
-#overview-highlights{display:block}#workspace-content.filtered-view #overview-highlights{display:none!important}#workspace-content.filtered-view #tool-section{margin-top:8px}#workspace-content.filtered-view #tool-section .section-head{margin-top:0;padding-top:8px}#workspace-content.filtered-view .tools{margin-top:16px}</style>
+#overview-highlights{display:block}#workspace-content.filtered-view #overview-highlights{display:none!important}#workspace-content.filtered-view #tool-section{margin-top:8px}#workspace-content.filtered-view #tool-section .section-head{margin-top:0;padding-top:8px}#workspace-content.filtered-view .tools{margin-top:16px}.crop-instructions{grid-column:1/-1;color:#eee;font-size:13px}.crop-instructions p{color:#aaa;margin:5px 0 10px}.crop-stage{position:relative;display:inline-block;max-width:100%;line-height:0;touch-action:none;user-select:none}.crop-stage img{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;object-fit:contain}.crop-box{position:absolute;border:2px solid #ffd600;box-shadow:0 0 0 9999px #0009;cursor:move;touch-action:none;box-sizing:border-box;min-width:18px;min-height:18px}.crop-box:after{content:"";position:absolute;inset:0;background:linear-gradient(to right,transparent 33.1%,#fff8 33.3%,transparent 33.6%,transparent 66.4%,#fff8 66.6%,transparent 66.9%),linear-gradient(to bottom,transparent 33.1%,#fff8 33.3%,transparent 33.6%,transparent 66.4%,#fff8 66.6%,transparent 66.9%);pointer-events:none}.crop-handle{position:absolute;width:12px;height:12px;border:2px solid #111;background:#ffd600;border-radius:3px;z-index:2;touch-action:none}.crop-handle.nw{left:-6px;top:-6px;cursor:nwse-resize}.crop-handle.ne{right:-6px;top:-6px;cursor:nesw-resize}.crop-handle.sw{left:-6px;bottom:-6px;cursor:nesw-resize}.crop-handle.se{right:-6px;bottom:-6px;cursor:nwse-resize}.crop-size-label{position:absolute;left:0;top:calc(100% + 8px);font-size:11px;line-height:1.2;color:#ffd600;white-space:nowrap}.crop-mode .image-editor{grid-template-columns:1fr!important}.crop-mode #tool-fields{width:100%}.crop-mode .preview-wrap{display:block!important;text-align:center;padding:14px}.crop-mode #preview-empty{display:none!important}.crop-mode #image-preview{display:none!important}.crop-mode #crop-result-meta{margin-top:12px;text-align:left}</style>
 </head>
 <body>
 <div class="app">
@@ -337,7 +337,7 @@ function buildFields(name){
  }else if(name==='Converter imagem'){
   content=`<label class="editor-field">Formato desejado<select id="format"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WEBP</option></select></label><label class="editor-field">Qualidade (JPG/WEBP)<input id="quality" type="range" min="10" max="100" value="85"></label>`;
  }else if(name==='Cortar imagem'){
-  content=`<label class="editor-field">X inicial (px)<input id="crop-x" type="number" min="0" value="0"></label><label class="editor-field">Y inicial (px)<input id="crop-y" type="number" min="0" value="0"></label><label class="editor-field">Largura do corte (px)<input id="crop-w" type="number" min="1" placeholder="Largura"></label><label class="editor-field">Altura do corte (px)<input id="crop-h" type="number" min="1" placeholder="Altura"></label>`;
+  content=`<div class="crop-instructions"><b>Selecione a área que deseja manter</b><p>Arraste a seleção para mover. Use as alças dos cantos para ajustar o corte.</p></div><input id="crop-x" type="hidden" value="0"><input id="crop-y" type="hidden" value="0"><input id="crop-w" type="hidden" value="1"><input id="crop-h" type="hidden" value="1">`;
  }else if(name==='Imagem para PDF'){
   content=`<p class="notice">Converte a imagem para uma página PDF no tamanho da imagem. (A exportação PDF será ativada na próxima etapa.)</p>`;
  }else{
@@ -349,6 +349,7 @@ function resetEditor(){
  sourceImage=null;sourceFile=null;resultBlob=null;
  if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;
  if(resultUrl)URL.revokeObjectURL(resultUrl);resultUrl=null;
+ document.getElementById('modal').classList.remove('crop-mode');
  document.getElementById('image-preview').style.display='none';
  document.getElementById('preview-empty').style.display='block';
  document.getElementById('result-meta').textContent='';
@@ -404,13 +405,57 @@ document.getElementById('file').addEventListener('change',async e=>{
   const cw=document.getElementById('crop-w'),ch=document.getElementById('crop-h');
   if(cw)cw.value=img.naturalWidth;if(ch)ch.value=img.naturalHeight;
   document.getElementById('process-btn').disabled=false;setEditorStage(true);
-  document.getElementById('image-preview').src=sourceUrl;document.getElementById('image-preview').style.display='block';
-  document.getElementById('preview-empty').style.display='none';
-  document.getElementById('result-meta').textContent=`Original: ${img.naturalWidth} × ${img.naturalHeight}px · ${formatBytes(file.size)}`;
+  const previewWrap=document.querySelector('#image-controls .preview-wrap');
+  if(activeTool==='Cortar imagem'){
+   document.getElementById('modal').classList.add('crop-mode');
+   previewWrap.innerHTML='<div class="crop-stage" id="crop-stage"><img id="crop-source-image" alt="Imagem para recorte"><div class="crop-box" id="crop-box"><i class="crop-handle nw" data-handle="nw"></i><i class="crop-handle ne" data-handle="ne"></i><i class="crop-handle sw" data-handle="sw"></i><i class="crop-handle se" data-handle="se"></i><span class="crop-size-label" id="crop-size-label"></span></div></div><div class="result-meta" id="crop-result-meta"></div>';
+   const cropImg=document.getElementById('crop-source-image');cropImg.src=sourceUrl;
+   cropImg.onload=()=>{initImageCropper(img.naturalWidth,img.naturalHeight);};
+   document.getElementById('crop-result-meta').textContent=`Original: ${img.naturalWidth} × ${img.naturalHeight}px · ${formatBytes(file.size)}`;
+  }else{
+   document.getElementById('modal').classList.remove('crop-mode');
+   previewWrap.innerHTML='<img id="image-preview" alt="Prévia do resultado" style="display:none"><span id="preview-empty" class="notice">A prévia aparecerá aqui.</span><div class="result-meta" id="result-meta"></div>';
+   document.getElementById('image-preview').src=sourceUrl;document.getElementById('image-preview').style.display='block';
+   document.getElementById('preview-empty').style.display='none';
+   document.getElementById('result-meta').textContent=`Original: ${img.naturalWidth} × ${img.naturalHeight}px · ${formatBytes(file.size)}`;
+  }
  };
  img.onerror=()=>alert('Não foi possível abrir esta imagem.');img.src=sourceUrl;
 });
 function formatBytes(bytes){if(bytes<1024)return bytes+' B';if(bytes<1048576)return (bytes/1024).toFixed(1)+' KB';return (bytes/1048576).toFixed(2)+' MB'}
+function initImageCropper(naturalW,naturalH){
+ const stage=document.getElementById('crop-stage'),box=document.getElementById('crop-box'),img=document.getElementById('crop-source-image');
+ if(!stage||!box||!img)return;
+ const stageRect=stage.getBoundingClientRect(),w=stageRect.width,h=stageRect.height;
+ const crop={x:w*.08,y:h*.08,w:w*.84,h:h*.84};
+ let mode=null,start=null;
+ const clamp=()=>{crop.w=Math.max(24,Math.min(crop.w,w-crop.x));crop.h=Math.max(24,Math.min(crop.h,h-crop.y));crop.x=Math.max(0,Math.min(crop.x,w-crop.w));crop.y=Math.max(0,Math.min(crop.y,h-crop.h))};
+ const sync=()=>{
+  clamp();box.style.left=crop.x+'px';box.style.top=crop.y+'px';box.style.width=crop.w+'px';box.style.height=crop.h+'px';
+  const scaleX=naturalW/w,scaleY=naturalH/h;
+  document.getElementById('crop-x').value=Math.round(crop.x*scaleX);
+  document.getElementById('crop-y').value=Math.round(crop.y*scaleY);
+  document.getElementById('crop-w').value=Math.max(1,Math.round(crop.w*scaleX));
+  document.getElementById('crop-h').value=Math.max(1,Math.round(crop.h*scaleY));
+  document.getElementById('crop-size-label').textContent=Math.round(crop.w*scaleX)+' × '+Math.round(crop.h*scaleY)+' px';
+ };
+ box.onpointerdown=e=>{
+  e.preventDefault();e.stopPropagation();const handle=e.target.dataset.handle||null;
+  mode=handle||'move';start={px:e.clientX,py:e.clientY,...crop};box.setPointerCapture(e.pointerId);
+ };
+ box.onpointermove=e=>{
+  if(!mode||!start)return;const dx=e.clientX-start.px,dy=e.clientY-start.py;
+  if(mode==='move'){crop.x=start.x+dx;crop.y=start.y+dy}
+  else{
+   const right=start.x+start.w,bottom=start.y+start.h;
+   if(mode.includes('e'))crop.w=Math.max(24,start.w+dx);if(mode.includes('s'))crop.h=Math.max(24,start.h+dy);
+   if(mode.includes('w')){crop.x=Math.min(start.x+start.w-24,start.x+dx);crop.w=right-crop.x}
+   if(mode.includes('n')){crop.y=Math.min(start.y+start.h-24,start.y+dy);crop.h=bottom-crop.y}
+  }
+  sync();
+ };
+ const finish=()=>{mode=null;start=null};box.onpointerup=finish;box.onpointercancel=finish;sync();
+}
 function processImage(){
  if(['Cortar áudio','Converter áudio','Ajustar volume','Alterar velocidade','Juntar áudios'].includes(activeTool)){processAudio();return}
  if(['Cortar vídeo','Comprimir vídeo','Converter vídeo','Extrair áudio','Redimensionar vídeo'].includes(activeTool)){processVideo();return}
