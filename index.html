@@ -346,6 +346,7 @@ function startProcessingPopup(title){const m=document.getElementById('processing
 function updateProcessing(percent,status,stage){const p=Math.max(0,Math.min(100,Math.round(percent||0)));document.getElementById('processing-fill').style.width=p+'%';document.getElementById('processing-percent').textContent=p+'%';if(status)document.getElementById('processing-status').textContent=status;if(stage)document.getElementById('processing-stage').textContent=stage;}
 function showProcessingResultPreview(){
  const area=document.getElementById('processing-preview');if(!area||!resultBlob)return;
+ area.classList.toggle('transparent-preview',activeTool==='Remover fundo'&&(document.getElementById('bg-output')?.value||'transparent')==='transparent');
  let url=resultUrl;
  const type=resultBlob.type||'';
  if(type.startsWith('video/'))url=videoResultUrl||url;
@@ -488,6 +489,7 @@ function resetEditor(){
  if(resultUrl)URL.revokeObjectURL(resultUrl);resultUrl=null;
  document.getElementById('modal').classList.remove('crop-mode');
  const imagePreviewReset=document.getElementById('image-preview');if(imagePreviewReset)imagePreviewReset.style.display='none';
+ const imagePreviewBox=document.querySelector('#image-controls .preview-wrap');if(imagePreviewBox)imagePreviewBox.classList.remove('transparent-preview');
  const imagePreviewWrap=document.querySelector('#image-controls .preview-wrap');if(imagePreviewWrap)imagePreviewWrap.innerHTML='<img id="image-preview" alt="Prévia do resultado" style="display:none"><span id="preview-empty" class="notice">A prévia aparecerá aqui.</span><div class="result-meta" id="result-meta"></div>';
  document.getElementById('preview-empty').style.display='block';
  document.getElementById('result-meta').textContent='';
