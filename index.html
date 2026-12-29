@@ -413,11 +413,11 @@ function buildVideoFields(name){
  }else if(name==='Redimensionar vídeo'){
   c=`<label class="editor-field">Largura (px)<input id="video-width" type="number" min="16" step="2"></label><label class="editor-field">Altura (px)<input id="video-height" type="number" min="16" step="2"></label>`;
  }else if(name==='Comprimir vídeo'){
-  c=`<label class="editor-field">Qualidade<select id="video-quality"><option value="1200000">Menor arquivo (mais compressão)</option><option value="2500000" selected>Equilibrada</option><option value="5000000">Maior qualidade</option></select></label>`;
+  c=`<label class="editor-field">Perfil de compressão<select id="video-quality"><option value="26">Arquivo menor (mais compressão)</option><option value="23" selected>Equilibrado</option><option value="19">Maior qualidade (arquivo maior)</option></select></label><p class="notice">A compressão recodifica o vídeo. O tamanho final depende da resolução, duração e conteúdo.</p>`;
  }else if(name==='Extrair áudio'){
-  c=`<p class="notice">Extrai a faixa de áudio do vídeo e salva em WEBM/Opus, conforme suporte do navegador.</p>`;
+  c=`<p class="notice">Extrai a faixa de áudio e exporta em M4A (AAC).</p>`;
  }else{
-  c=`<p class="notice">Converte o vídeo para WEBM quando o navegador oferecer suporte ao formato.</p>`;
+  c=`<p class="notice">Converte o vídeo para MP4 (H.264/AAC), buscando ampla compatibilidade.</p>`;
  }
  f.innerHTML=c;
  document.getElementById('file').accept='video/*';
@@ -443,7 +443,8 @@ async function processVideo(){
   args=['-ss',String(start),'-i',inputName,'-t',String(Math.max(.1,end-start)),'-map','0','-c','copy','-avoid_negative_ts','make_zero','-movflags','+faststart',outputName];
  }else if(activeTool==='Comprimir vídeo'){
   outputName='editq-comprimido.mp4';
-  args=['-i',inputName,'-c:v','libx264','-preset','ultrafast','-crf','20','-c:a','aac','-b:a','160k','-movflags','+faststart',outputName];
+  const crf=String(Number(document.getElementById('video-quality')?.value)||23);
+  args=['-i',inputName,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf',crf,'-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',outputName];
  }else if(activeTool==='Redimensionar vídeo'){
   const w=Math.max(16,Number(document.getElementById('video-width')?.value)||videoElement.videoWidth);
   const h=Math.max(16,Number(document.getElementById('video-height')?.value)||videoElement.videoHeight);
@@ -451,7 +452,7 @@ async function processVideo(){
   args=['-i',inputName,'-vf','scale='+w+':'+h,'-c:v','libx264','-preset','ultrafast','-crf','20','-c:a','aac','-movflags','+faststart',outputName];
  }else{
   outputName='editq-convertido.mp4';
-  args=['-i',inputName,'-c:v','libx264','-preset','ultrafast','-crf','20','-c:a','aac','-movflags','+faststart',outputName];
+  args=['-i',inputName,'-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',outputName];
  }
  const processBtn=document.getElementById('process-btn');
  processBtn.disabled=true;processBtn.textContent='Processando vídeo…';
