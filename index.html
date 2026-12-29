@@ -259,8 +259,8 @@ const data=[
 let current='all', activeTool='Comprimir imagem', sourceImage=null, sourceUrl=null, resultBlob=null, resultUrl=null, sourceFile=null;
 let audioContext=null, decodedAudio=[], audioFiles=[], audioResultUrl=null, audioSourceUrl=null;
 let videoFile=null, videoElement=null, videoResultUrl=null, videoStream=null;
-function showWorkspace(){document.getElementById('workspace-content').style.display='block';document.getElementById('account-page').style.display='none';document.querySelector('.crumb').textContent='Workspace / Visão geral';document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.filter==='all'));}
-function showAccount(){if(!window.EditQAuth?.currentUser){openAuth();return}document.getElementById('workspace-content').style.display='none';document.getElementById('account-page').style.display='block';document.querySelector('.crumb').textContent='Workspace / Minha conta';document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.id==='account-nav'));renderAccount();}
+function showWorkspace(){document.getElementById('workspace-content').style.display='block';document.getElementById('account-page').style.display='none';setFilter(current||'all',{navigate:false});}
+function showAccount(){if(!window.EditQAuth?.currentUser){openAuth();return}document.getElementById('workspace-content').style.display='none';document.getElementById('account-page').style.display='block';document.querySelector('.crumb').textContent='Workspace / Minha conta';if(window.EditQTranslate?.get()==='en')window.EditQTranslate.apply?.(document.querySelector('.crumb'),'en');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.id==='account-nav'));renderAccount();}
 function handleHeaderAccount(){if(window.EditQAuth?.currentUser)showAccount();else openAuth();}
 function updateAccountHeader(){const u=window.EditQAuth?.currentUser,btn=document.getElementById('header-account-button'),register=document.getElementById('header-register-button'),avatar=document.getElementById('header-avatar');if(!btn)return;if(register)register.style.display=u?'none':'inline-flex';btn.textContent=window.EditQTranslate?.tr(u?'Minha conta':'Entrar')||(u?'Minha conta':'Entrar');btn.title=u?(u.displayName||u.email||'Minha conta'):'Entrar na sua conta';if(avatar){avatar.style.display=u?'grid':'none';avatar.textContent=(u.displayName||u.email||'Q').trim().charAt(0).toUpperCase();}}
 function historyKey(){return 'editq-history-'+(window.EditQAuth?.currentUser?.uid||'guest')}
@@ -350,7 +350,16 @@ function render(){
  let list=data.filter(x=>(current==='all'||x[1]===current)&&(x[0].toLowerCase().includes(q)||window.EditQTranslate?.tr(x[0]).toLowerCase().includes(q)||x[2].toLowerCase().includes(q)||window.EditQTranslate?.tr(x[2]).toLowerCase().includes(q)));
  document.getElementById('tools').innerHTML=list.map(x=>`<div class="tool-card" onclick="openTool('${x[0]}','${x[1]}')"><div class="tile-icon ${x[4]}">${x[3]}</div><b>${window.EditQTranslate?.tr(x[0])||x[0]}</b><small>${window.EditQTranslate?.tr(x[2])||x[2]}</small></div>`).join('')||'<p style="color:#8b91a2">Nenhuma ferramenta encontrada.</p>';
 }
-function setFilter(f){
+const categoryRoutes={all:'/',image:'/imagem',video:'/video',audio:'/audio'};
+const categoryNames={all:'Visão geral',image:'Imagem',video:'Vídeo',audio:'Áudio'};
+function updateBreadcrumb(section='all'){
+ const crumb=document.querySelector('.crumb');if(!crumb)return;
+ const label=categoryNames[section]||'Visão geral';
+ crumb.innerHTML='Workspace <span style="color:#c4c8d2">/</span> '+label;
+ if(window.EditQTranslate?.get()==='en')window.EditQTranslate.apply?.(crumb,'en');
+}
+function setFilter(f,options={}){
+ if(!categoryRoutes[f])f='all';
  current=f;
  const workspace=document.getElementById('workspace-content');
  workspace.classList.toggle('filtered-view',f!=='all');
@@ -361,9 +370,20 @@ function setFilter(f){
  const labels={all:['Explore as ferramentas','Escolha uma categoria e encontre o que precisa.'],image:['Ferramentas de imagem','Edite, converta, comprima e redimensione suas imagens.'],video:['Ferramentas de vídeo','Corte, converta, comprima e ajuste seus vídeos.'],audio:['Ferramentas de áudio','Corte, converta e ajuste seus arquivos de áudio.']};
  if(heading)heading.textContent=labels[f][0];
  if(subtitle)subtitle.textContent=labels[f][1];
+ updateBreadcrumb(f);
+ if(options.navigate!==false&&location.pathname!==categoryRoutes[f])history.pushState({section:f},'',categoryRoutes[f]);
  render();
 }
+function syncRoute(){
+ const path=location.pathname==='/'?'/':location.pathname.replace(/\/$/,'');
+ const section=Object.keys(categoryRoutes).find(key=>categoryRoutes[key]===path)||'all';
+ document.getElementById('workspace-content').style.display='block';
+ document.getElementById('account-page').style.display='none';
+ setFilter(section,{navigate:false});
+}
+window.addEventListener('popstate',syncRoute);
 document.querySelectorAll('.category-tabs .tab').forEach(b=>b.onclick=()=>setFilter(b.dataset.tab));
+syncRoute();
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{if(b.id==='account-nav'){showAccount();return}showWorkspace();setFilter(b.dataset.filter||'all');});
 document.getElementById('search').addEventListener('input',render);
 function setEditorStage(ready){
