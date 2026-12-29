@@ -145,6 +145,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 @media(max-width:760px){.top-actions{gap:7px}.account-header-btn{padding:8px 11px;font-size:12px}.search{width:min(190px,30vw)}}
 
 .language-toggle{min-width:48px;background:#191919!important;color:#ffe23b!important;border:1px solid #756300!important;font-weight:900!important;letter-spacing:.4px}.language-toggle:hover{background:#292300!important;border-color:#ffe000!important;box-shadow:0 0 14px #ffd60030}
+
+.language-switch{display:inline-flex;align-items:center;gap:3px;padding:3px;background:#171717;border:1px solid #514600;border-radius:11px;min-height:40px;box-shadow:inset 0 1px 4px #0008}.language-switch button{min-width:37px;height:32px;padding:0 9px;border:0;border-radius:8px;background:transparent;color:#a8a8a8;font-size:12px;font-weight:900;letter-spacing:.3px;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}.language-switch button:hover{color:#ffe23b;background:#2a260e}.language-switch button.active{background:linear-gradient(110deg,#ffe83c,#ffd000);color:#080808;box-shadow:0 2px 10px #ffd60035}.language-switch button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:760px){.language-switch{min-height:36px;padding:2px}.language-switch button{min-width:32px;height:30px;padding:0 7px}}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6962290774123964" crossorigin="anonymous"></script>
 </head>
@@ -161,7 +164,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  </nav></div>
 </aside>
 <main>
- <header class="topbar"><div class="crumb">Workspace <span style="color:#c4c8d2">/</span> Visão geral</div><div class="top-actions"><div class="search"><span>⌕</span><input id="search" placeholder="Buscar ferramenta..."></div><button class="secondary account-header-btn language-toggle" data-language-toggle onclick="EditQTranslate.set(EditQTranslate.get()==='en'?'pt':'en')" aria-label="Change language">EN</button><button class="secondary account-header-btn" id="header-register-button" onclick="openAuth('signup')">Registrar-se</button><button class="primary account-header-btn" id="header-account-button" onclick="handleHeaderAccount()">Entrar</button><div class="avatar" id="header-avatar" style="display:none">Q</div></div></header>
+ <header class="topbar"><div class="crumb">Workspace <span style="color:#c4c8d2">/</span> Visão geral</div><div class="top-actions"><div class="search"><span>⌕</span><input id="search" placeholder="Buscar ferramenta..."></div><div class="language-switch" data-language-toggle role="group" aria-label="Idioma"><button type="button" data-lang-choice="pt" onclick="EditQTranslate.set('pt')">PT</button><button type="button" data-lang-choice="en" onclick="EditQTranslate.set('en')">EN</button></div><button class="secondary account-header-btn" id="header-register-button" onclick="openAuth('signup')">Registrar-se</button><button class="primary account-header-btn" id="header-account-button" onclick="handleHeaderAccount()">Entrar</button><div class="avatar" id="header-avatar" style="display:none">Q</div></div></header>
  <div id="workspace-content">
  <div id="overview-highlights"><section class="hero"><div class="hero-copy"><div class="eyebrow">Seu estúdio de edição online</div><h1>Ideias incríveis.<br>Criações sem limites.</h1><p>Edite imagens, vídeos e áudios em um só lugar, direto do navegador.</p><button class="primary" onclick="document.getElementById('tool-section').scrollIntoView({behavior:'smooth'})">Explorar ferramentas&nbsp; →</button></div><div class="hero-art"><div class="art-card">✦</div></div></section>
  </div>
