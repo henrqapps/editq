@@ -29,6 +29,7 @@ main{margin-left:250px;width:calc(100% - 250px);padding:26px 42px 60px;max-width
 .result-meta{font-size:12px;color:#788096;margin-top:9px}
 .secondary{background:#f2f0ff;color:#6752d8;border:1px solid #e5e0ff;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer}
 @media(max-width:600px){.image-editor{grid-template-columns:1fr}}
+@media(max-width:600px){#account-page .quick{grid-template-columns:1fr!important}.profile-row{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -63,8 +64,13 @@ main{margin-left:250px;width:calc(100% - 250px);padding:26px 42px 60px;max-width
  </div>
  <section id="account-page" style="display:none">
   <div class="section-head"><div><h2>Minha conta</h2><p>Seus dados e atividades no EditQ.</p></div><button class="secondary" onclick="showWorkspace()">Voltar ao estúdio</button></div>
-  <div class="account-card"><div class="profile-row"><img id="account-photo" class="profile-photo" alt="Foto do perfil"><div><h2 id="account-name" style="margin:0 0 3px">Sua conta</h2><div id="account-email" class="account-muted"></div><div id="account-created" class="account-muted"></div></div></div></div>
-  <div class="account-card"><h3 style="margin-top:0">Histórico de atividades</h3><p class="account-muted">Histórico salvo neste navegador e associado à sua conta. Seus arquivos não são enviados ao servidor.</p><div id="account-history"><p class="account-muted">Nenhuma atividade registrada ainda.</p></div><button class="secondary" onclick="clearAccountHistory()">Limpar histórico</button></div>
+  <div class="account-card"><div class="profile-row"><img id="account-photo" class="profile-photo" alt="Foto do perfil"><div style="min-width:0"><h2 id="account-name" style="margin:0 0 3px">Sua conta</h2><div id="account-email" class="account-muted"></div><div id="account-created" class="account-muted"></div></div><button class="secondary" style="margin-left:auto" onclick="signOutEditQ()">Sair</button></div></div>
+  <div class="quick" style="grid-template-columns:repeat(3,1fr);margin:16px 0">
+   <div class="account-card" style="margin:0"><div class="account-muted">Total de edições</div><h2 id="account-total" style="margin:5px 0 0">0</h2></div>
+   <div class="account-card" style="margin:0"><div class="account-muted">Imagens</div><h2 id="account-images" style="margin:5px 0 0">0</h2></div>
+   <div class="account-card" style="margin:0"><div class="account-muted">Áudios e vídeos</div><h2 id="account-media" style="margin:5px 0 0">0</h2></div>
+  </div>
+  <div class="account-card"><div class="section-head" style="margin-top:0"><div><h3 style="margin:0">Histórico de atividades</h3><p>Suas últimas 50 operações neste navegador.</p></div><button class="secondary" onclick="clearAccountHistory()">Limpar histórico</button></div><p class="account-muted">O histórico é associado à sua conta neste navegador. Os arquivos originais e resultados não são armazenados pelo EditQ.</p><div id="account-history"><p class="account-muted">Nenhuma atividade registrada ainda.</p></div></div>
  </section>
  <footer class="footer"><span>© 2026 EditQ. Create. Edit. Export.</span><span><a href="privacy.html">Privacidade</a>&nbsp; · &nbsp;<a href="terms.html">Termos</a>&nbsp; · &nbsp;<a href="guides/">EditQ Guides</a></span></footer>
 </main>
@@ -142,8 +148,24 @@ function historyKey(){return 'editq-history-'+(window.EditQAuth?.currentUser?.ui
 function migrateGuestHistory(uid){try{const guest=JSON.parse(localStorage.getItem('editq-history-guest')||'[]');if(!guest.length)return;const key='editq-history-'+uid;const current=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify([...guest,...current].slice(0,50)));localStorage.removeItem('editq-history-guest');}catch(e){console.warn('Não foi possível migrar o histórico local.',e)}}
 function recordHistory(tool,input,output,size){const key=historyKey();let items=[];try{items=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){}items.unshift({tool:tool,input:input,output:output,size:size,date:new Date().toISOString()});localStorage.setItem(key,JSON.stringify(items.slice(0,50)));}
 function safeText(v){return String(v||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]});}
-function renderAccount(){const u=window.EditQAuth?.currentUser;document.getElementById('account-name').textContent=u?(u.displayName||'Usuário EditQ'):'Entre na sua conta';document.getElementById('account-email').textContent=u?(u.email||''):'Faça login para ver seus dados.';document.getElementById('account-photo').src=u?.photoURL||'';document.getElementById('account-created').textContent=u?.metadata?.creationTime?'Conta criada em '+new Date(u.metadata.creationTime).toLocaleDateString('pt-BR'):'';let items=[];try{items=JSON.parse(localStorage.getItem(historyKey())||'[]')}catch(e){}document.getElementById('account-history').innerHTML=items.length?items.map(function(x){return '<div class="history-row"><div><b>'+safeText(x.tool)+'</b><div class="account-muted">'+safeText(x.input)+' → '+safeText(x.output)+'</div><div class="account-muted">'+new Date(x.date).toLocaleString('pt-BR')+'</div></div><b>'+safeText(x.size)+'</b></div>'}).join(''):'<p class="account-muted">Nenhuma atividade registrada ainda.</p>';}
+function renderAccount(){
+ const u=window.EditQAuth?.currentUser;
+ document.getElementById('account-name').textContent=u?(u.displayName||'Usuário EditQ'):'Entre na sua conta';
+ document.getElementById('account-email').textContent=u?(u.email||''):'Faça login para ver seus dados.';
+ const photo=document.getElementById('account-photo');photo.src=u?.photoURL||'';photo.style.display=u?.photoURL?'block':'none';
+ document.getElementById('account-created').textContent=u?.metadata?.creationTime?'Conta criada em '+new Date(u.metadata.creationTime).toLocaleDateString('pt-BR'):'';
+ let items=[];try{items=JSON.parse(localStorage.getItem(historyKey())||'[]')}catch(e){}
+ const imageCount=items.filter(x=>/imagem/i.test(x.tool||'')).length;
+ document.getElementById('account-total').textContent=items.length;
+ document.getElementById('account-images').textContent=imageCount;
+ document.getElementById('account-media').textContent=items.length-imageCount;
+ document.getElementById('account-history').innerHTML=items.length?items.map(function(x){
+  const date=new Date(x.date);const dateLabel=isNaN(date.getTime())?'Data indisponível':date.toLocaleString('pt-BR');
+  return '<div class="history-row"><div><b>'+safeText(x.tool)+'</b><div class="account-muted">'+safeText(x.input||'Arquivo')+' → '+safeText(x.output||'Concluído')+'</div><div class="account-muted">'+dateLabel+'</div></div><b>'+safeText(x.size||'')+'</b></div>';
+ }).join(''):'<p class="account-muted">Nenhuma atividade registrada ainda. Suas edições concluídas aparecerão aqui.</p>';
+}
 function clearAccountHistory(){localStorage.removeItem(historyKey());renderAccount();}
+function signOutEditQ(){if(window.EditQAuth?.signOut)return window.EditQAuth.signOut();alert('Para sair, atualize a sessão do Firebase.');}
 function updateProcessingAccess(){const m=document.getElementById('processing-modal');const done=m?.dataset.done==='1';const failed=m?.dataset.failed==='1';const signed=!!window.EditQAuth?.currentUser;document.getElementById('processing-download').style.display=done&&signed?'block':'none';document.getElementById('processing-login').style.display=done&&!signed?'block':'none';document.getElementById('processing-retry').style.display=failed?'block':'none';document.getElementById('processing-close').style.display=failed||done?'block':'none';}
 function closeProcessingPopup(){document.getElementById('processing-modal').classList.remove('show');}
 function retryProcessing(){closeProcessingPopup();processImage();}
