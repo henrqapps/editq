@@ -30,7 +30,7 @@ main{margin-left:250px;width:calc(100% - 250px);padding:26px 42px 60px;max-width
 .secondary{background:#f2f0ff;color:#6752d8;border:1px solid #e5e0ff;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer}
 @media(max-width:600px){.image-editor{grid-template-columns:1fr}}
 @media(max-width:600px){#account-page .quick{grid-template-columns:1fr!important}.profile-row{flex-wrap:wrap}}
-</style>
+.trim-editor{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--surface,#fafafa)}.trim-editor>p,.trim-editor>audio,.trim-editor>.trim-values,.trim-editor>.trim-hint{grid-column:1/-1}.trim-values{display:flex;justify-content:space-between;gap:12px}.trim-values label{display:flex;gap:7px;align-items:center;color:var(--muted,#667085);font-size:13px}.trim-values strong{color:var(--text,#222);font-variant-numeric:tabular-nums}.trim-editor input[type=range]{width:100%;accent-color:#7054e8}.trim-hint{font-size:12px;color:var(--muted,#667085)}@media(max-width:600px){.trim-editor{grid-template-columns:1fr}.trim-editor>p,.trim-editor>audio,.trim-editor>.trim-values,.trim-editor>.trim-hint{grid-column:1}}</style>
 </head>
 <body>
 <div class="app">
@@ -140,7 +140,7 @@ const data=[
 ['Alterar velocidade','audio','Acelere ou desacelere','◷','mint',false]
 ];
 let current='all', activeTool='Comprimir imagem', sourceImage=null, sourceUrl=null, resultBlob=null, resultUrl=null, sourceFile=null;
-let audioContext=null, decodedAudio=[], audioFiles=[], audioResultUrl=null;
+let audioContext=null, decodedAudio=[], audioFiles=[], audioResultUrl=null, audioSourceUrl=null;
 let videoFile=null, videoElement=null, videoResultUrl=null, videoStream=null;
 function showWorkspace(){document.getElementById('workspace-content').style.display='block';document.getElementById('account-page').style.display='none';document.querySelector('.crumb').textContent='Workspace / Visão geral';}
 function showAccount(){document.getElementById('workspace-content').style.display='none';document.getElementById('account-page').style.display='block';document.querySelector('.crumb').textContent='Workspace / Minha conta';renderAccount();}
@@ -271,7 +271,8 @@ document.getElementById('file').addEventListener('change',async e=>{
    audioContext=audioContext||new Ctx();decodedAudio=[];
    for(const f of files)decodedAudio.push(await audioContext.decodeAudioData(await f.arrayBuffer()));
    const first=decodedAudio[0];document.getElementById('process-btn').disabled=false;
-   document.getElementById('audio-meta').textContent=`${files.length} arquivo(s) · ${first.duration.toFixed(2)} s · ${first.numberOfChannels} canal(is) · ${first.sampleRate} Hz`;
+   if(activeTool==='Cortar áudio'){setTrimDuration('audio',first.duration);if(audioSourceUrl)URL.revokeObjectURL(audioSourceUrl);audioSourceUrl=URL.createObjectURL(files[0]);const player=document.getElementById('audio-source-preview');player.src=audioSourceUrl;}
+   document.getElementById('audio-meta').textContent=`${files.length} arquivo(s) · ${formatTrimTime(first.duration)} · ${first.numberOfChannels} canal(is) · ${first.sampleRate} Hz`;
   }catch(err){console.error(err);alert('Não foi possível ler este áudio. Tente WAV, MP3 ou outro formato compatível com seu navegador.')}
   return;
  }
@@ -283,7 +284,7 @@ document.getElementById('file').addEventListener('change',async e=>{
   videoElement.onloadedmetadata=()=>{
    document.getElementById('process-btn').disabled=false;
    const v=document.getElementById('video-preview');v.src=url;v.style.display='block';
-   const end=document.getElementById('video-end');if(end)end.value=videoElement.duration.toFixed(2);
+   if(activeTool==='Cortar vídeo')setTrimDuration('video',videoElement.duration);
    const w=document.getElementById('video-width');if(w)w.value=videoElement.videoWidth;
    const h=document.getElementById('video-height');if(h)h.value=videoElement.videoHeight;
    document.getElementById('video-meta').textContent=`${videoElement.videoWidth} × ${videoElement.videoHeight}px · ${videoElement.duration.toFixed(2)} s · ${formatBytes(file.size)}`;
@@ -358,11 +359,24 @@ function processImage(){
   processBtn.disabled=false;processBtn.textContent='Processar imagem';
  },format,quality);
 }
+function formatTrimTime(seconds){const value=Math.max(0,Number(seconds)||0);const mins=Math.floor(value/60);const secs=Math.floor(value%60);const tenths=Math.floor((value%1)*10);return mins.toString().padStart(2,'0')+':'+secs.toString().padStart(2,'0')+(tenths?'.'+tenths:'');}
+function syncTrimRange(kind,which,value){
+ const start=document.getElementById(kind+'-start'),end=document.getElementById(kind+'-end');if(!start||!end)return;
+ const gap=.1;
+ if(which==='start'&&Number(start.value)>Number(end.value)-gap)start.value=String(Math.max(0,Number(end.value)-gap));
+ if(which==='end'&&Number(end.value)<Number(start.value)+gap)end.value=String(Math.min(Number(end.max),Number(start.value)+gap));
+ const a=document.getElementById(kind+'-start-label'),b=document.getElementById(kind+'-end-label');
+ if(a)a.textContent=formatTrimTime(start.value);if(b)b.textContent=formatTrimTime(end.value);
+}
+function setTrimDuration(kind,duration){
+ const start=document.getElementById(kind+'-start'),end=document.getElementById(kind+'-end');if(!start||!end)return;
+ start.min=end.min='0';start.max=end.max=String(duration);start.step=end.step='0.01';start.value='0';end.value=String(duration);syncTrimRange(kind,'end',duration);
+}
 function buildAudioFields(name){
  const f=document.getElementById('audio-fields');
  let c='';
  if(name==='Cortar áudio'){
-  c=`<label class="editor-field">Início (segundos)<input id="audio-start" type="number" min="0" step="0.1" value="0"></label><label class="editor-field">Fim (segundos)<input id="audio-end" type="number" min="0" step="0.1" placeholder="Duração total"></label>`;
+  c=\`<div class="trim-editor" style="grid-column:1/-1"><p class="account-muted">Ouça o áudio e arraste os controles para escolher o trecho que deseja manter.</p><audio id="audio-source-preview" controls style="width:100%"></audio><div class="trim-values"><label>Início <strong id="audio-start-label">00:00</strong></label><label>Fim <strong id="audio-end-label">00:00</strong></label></div><label class="editor-field">Início do trecho<input id="audio-start" type="range" min="0" max="100" step="0.01" value="0" oninput="syncTrimRange('audio','start',this.value)"></label><label class="editor-field">Fim do trecho<input id="audio-end" type="range" min="0" max="100" step="0.01" value="100" oninput="syncTrimRange('audio','end',this.value)"></label><div class="trim-hint">A área selecionada será mantida no arquivo final.</div></div>\`;
  }else if(name==='Ajustar volume'){
   c=`<label class="editor-field" style="grid-column:1/-1">Volume: <span id="volume-label">100%</span><input id="audio-volume" type="range" min="0" max="200" value="100" oninput="document.getElementById('volume-label').textContent=this.value+'%'"></label>`;
  }else if(name==='Alterar velocidade'){
@@ -441,7 +455,7 @@ async function processAudio(){
 function buildVideoFields(name){
  const f=document.getElementById('video-fields');let c='';
  if(name==='Cortar vídeo'){
-  c=`<label class="editor-field">Início (segundos)<input id="video-start" type="number" min="0" step="0.1" value="0"></label><label class="editor-field">Fim (segundos)<input id="video-end" type="number" min="0" step="0.1" placeholder="Duração"></label>`;
+  c=\`<div class="trim-editor" style="grid-column:1/-1"><p class="account-muted">Assista ao vídeo e arraste os controles para marcar o início e o fim do trecho.</p><div class="trim-values"><label>Início <strong id="video-start-label">00:00</strong></label><label>Fim <strong id="video-end-label">00:00</strong></label></div><label class="editor-field">Início do trecho<input id="video-start" type="range" min="0" max="100" step="0.01" value="0" oninput="syncTrimRange('video','start',this.value)"></label><label class="editor-field">Fim do trecho<input id="video-end" type="range" min="0" max="100" step="0.01" value="100" oninput="syncTrimRange('video','end',this.value)"></label><div class="trim-hint">A área selecionada será mantida no arquivo final.</div></div>\`;
  }else if(name==='Redimensionar vídeo'){
   c=`<label class="editor-field">Largura (px)<input id="video-width" type="number" min="16" step="2"></label><label class="editor-field">Altura (px)<input id="video-height" type="number" min="16" step="2"></label>`;
  }else if(name==='Comprimir vídeo'){
