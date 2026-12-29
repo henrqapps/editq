@@ -189,7 +189,7 @@ function openTool(name,kind){
  document.getElementById('audio-controls').style.display=isAudio?'grid':'none';
  document.getElementById('video-controls').style.display=isVideo?'grid':'none';
  document.getElementById('process-btn').style.display=(isImage||isAudio||isVideo)?'block':'none';
- document.getElementById('download-btn').style.display=(isImage||isAudio||isVideo)?'block':'none';
+ document.getElementById('download-btn').style.display=(isImage||isAudio)?'block':'none';
  document.getElementById('process-btn').textContent=isAudio?'Processar áudio':isVideo?'Processar vídeo':'Processar imagem';
  document.getElementById('file').multiple=(name==='Juntar áudios');
  document.getElementById('file').value='';
@@ -319,6 +319,7 @@ function processImage(){
   document.getElementById('preview-empty').style.display='none';
   document.getElementById('result-meta').textContent=`Resultado: ${outW} × ${outH}px · ${formatBytes(blob.size)} · ${blob.size<sourceFile.size?'redução de '+Math.round((1-blob.size/sourceFile.size)*100)+'%':'arquivo '+Math.round((blob.size/sourceFile.size-1)*100)+'% maior'}`;
   document.getElementById('download-btn').disabled=false;
+  recordHistory(activeTool,sourceFile?.name,'Imagem processada',formatBytes(blob.size));
  },format,quality);
 }
 
@@ -398,6 +399,7 @@ async function processAudio(){
   const preview=document.getElementById('audio-preview');preview.src=audioResultUrl;preview.style.display='block';
   document.getElementById('audio-meta').textContent=`Resultado WAV · ${rendered.duration.toFixed(2)} s · ${rendered.numberOfChannels} canal(is) · ${formatBytes(resultBlob.size)}`;
   document.getElementById('download-btn').disabled=false;
+  recordHistory(activeTool,audioFiles[0]?.name,'Áudio processado',formatBytes(resultBlob.size));
  }catch(err){console.error(err);alert('Falha ao processar o áudio. Tente um arquivo menor.')}
 }
 
