@@ -53,6 +53,10 @@ A integração de anúncios ainda não foi ativada. Primeiro publique o site, co
 
 Não inserir anúncios no editor, junto aos controles de processamento ou download, nem usar intersticiais no fluxo de download.
 
+## Remoção de fundo
+
+A ferramenta **Remover fundo** utiliza o pacote open-source `@bg0/browser` (Apache-2.0) e modelos BiRefNet Lite com licença MIT. O processamento acontece localmente no navegador, sem enviar a imagem a um servidor. Na primeira utilização, o navegador baixa aproximadamente 100 MB de modelo e mantém os arquivos em cache. A saída padrão é PNG com transparência real; também é possível aplicar fundo branco ou preto.
+
 ## Limitações técnicas
 
 - FFmpeg.wasm pode consumir bastante memória e CPU; comece testando vídeos pequenos.
