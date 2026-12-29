@@ -1,49 +1,108 @@
 let ffmpegInstance = null;
 let loadingPromise = null;
 
+async function fetchAsset(url, label, onLog, timeoutMs = 90000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    onLog?.({ stage: label, message: label + "..." });
+    const response = await fetch(url, { signal: controller.signal, cache: "force-cache" });
+    if (!response.ok) throw new Error("Falha ao baixar recurso FFmpeg (" + response.status + "): " + url);
+    const total = Number(response.headers.get("content-length")) || 0;
+    if (!response.body) return await response.blob();
+    const reader = response.body.getReader();
+    const chunks = [];
+    let received = 0;
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      chunks.push(part.value);
+      received += part.value.byteLength;
+      if (total) onLog?.({
+        stage: label,
+        progress: received / total,
+        message: label + ": " + Math.round(received / total * 100) + "%"
+      });
+    }
+    return new Blob(chunks);
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("Tempo limite ao baixar " + label + ". Verifique sua conexão ou tente novamente.");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function getFFmpeg(onLog) {
   if (ffmpegInstance?.loaded) return ffmpegInstance;
   if (loadingPromise) return loadingPromise;
   loadingPromise = (async () => {
-    const { FFmpeg } = await import("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/index.js");
-    const { toBlobURL } = await import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js");
+    onLog?.({ stage: "Inicialização", message: "Carregando biblioteca FFmpeg..." });
+    const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
+      import("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/index.js"),
+      import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js")
+    ]);
     const ffmpeg = new FFmpeg();
     ffmpeg.on("log", ({ message }) => onLog?.({ message }));
-    ffmpeg.on("progress", ({ progress }) => onLog?.({ progress, message: `Processando vídeo: ${Math.round(progress * 100)}%` }));
+    ffmpeg.on("progress", ({ progress }) => onLog?.({
+      progress,
+      stage: "Codificação",
+      message: "Processando vídeo: " + Math.round(progress * 100) + "%"
+    }));
+
     const base = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
-    // The browser blocks a Worker created directly from a cross-origin CDN URL.
-    // Bootstrap a same-origin Blob worker, then import the official ESM worker.
     const workerModuleURL = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/worker.js";
-    const workerBootstrap = new Blob([`import("${workerModuleURL}");`], { type: "text/javascript" });
+    onLog?.({ stage: "Biblioteca", message: "Baixando componentes do mecanismo..." });
+
+    const [coreBlob, wasmBlob] = await Promise.all([
+      fetchAsset(base + "/ffmpeg-core.js", "Baixando núcleo FFmpeg", onLog),
+      fetchAsset(base + "/ffmpeg-core.wasm", "Baixando mecanismo WebAssembly", onLog)
+    ]);
+    const coreURL = URL.createObjectURL(coreBlob);
+    const wasmURL = URL.createObjectURL(wasmBlob);
+    const workerBootstrap = new Blob(['import("' + workerModuleURL + '");'], { type: "text/javascript" });
     const classWorkerURL = URL.createObjectURL(workerBootstrap);
-    await ffmpeg.load({
-      coreURL: await toBlobURL(`${base}/ffmpeg-core.js`, "text/javascript"),
-      wasmURL: await toBlobURL(`${base}/ffmpeg-core.wasm`, "application/wasm"),
-      classWorkerURL
-    });
+
+    onLog?.({ stage: "Inicialização", message: "Iniciando mecanismo de vídeo..." });
+    let timeout;
+    try {
+      await Promise.race([
+        ffmpeg.load({ coreURL, wasmURL, classWorkerURL }),
+        new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(new Error("O mecanismo FFmpeg não iniciou em 90 segundos. Atualize a página e tente novamente.")), 90000);
+        })
+      ]);
+    } finally {
+      clearTimeout(timeout);
+    }
     ffmpegInstance = ffmpeg;
+    onLog?.({ stage: "Pronto", progress: 1, message: "Mecanismo de vídeo pronto." });
     return ffmpeg;
   })();
-  try { return await loadingPromise; }
-  catch (e) { loadingPromise = null; throw e; }
+  try {
+    return await loadingPromise;
+  } catch (error) {
+    loadingPromise = null;
+    throw error;
+  }
 }
 
 async function run(file, inputName, outputName, args, onLog) {
   const ffmpeg = await getFFmpeg(onLog);
   const { fetchFile } = await import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js");
-  onLog?.({ stage: "Preparando arquivo", message: "Lendo arquivo de origem..." });
+  onLog?.({ stage: "Preparação", message: "Lendo arquivo de origem..." });
   const inputData = await fetchFile(file);
-  onLog?.({ stage: "Transferindo arquivo", message: "Preparando vídeo para processamento..." });
+  onLog?.({ stage: "Transferência", message: "Transferindo vídeo para a memória..." });
   await ffmpeg.writeFile(inputName, inputData);
   onLog?.({ stage: "Processamento", message: "Executando FFmpeg..." });
   try {
     const code = await ffmpeg.exec(args);
-    if (code !== 0) throw new Error(`FFmpeg terminou com código ${code}`);
+    if (code !== 0) throw new Error("FFmpeg terminou com código " + code);
     onLog?.({ stage: "Exportação", message: "Preparando arquivo final..." });
     const data = await ffmpeg.readFile(outputName);
-    const copy = new Uint8Array(data);
-    const type = outputName.endsWith(".m4a") ? "audio/mp4" : "video/mp4";
-    return new Blob([copy], { type });
+    return new Blob([new Uint8Array(data)], {
+      type: outputName.endsWith(".m4a") ? "audio/mp4" : "video/mp4"
+    });
   } finally {
     await ffmpeg.deleteFile(inputName).catch(() => {});
     await ffmpeg.deleteFile(outputName).catch(() => {});
