@@ -159,7 +159,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  </nav></div>
 </aside>
 <main>
- <header class="topbar"><div class="crumb">Workspace <span style="color:#c4c8d2">/</span> Visão geral</div><div class="top-actions"><div class="search"><span>⌕</span><input id="search" placeholder="Buscar ferramenta..."></div><button class="secondary account-header-btn" id="header-register-button" onclick="openAuth('signup')">Registrar-se</button><button class="primary account-header-btn" id="header-account-button" onclick="handleHeaderAccount()">Entrar</button><div class="avatar" id="header-avatar" style="display:none">Q</div></div></header>
+ <header class="topbar"><div class="crumb">Workspace <span style="color:#c4c8d2">/</span> Visão geral</div><div class="top-actions"><div class="search"><span>⌕</span><input id="search" placeholder="Buscar ferramenta..."></div><button class="secondary account-header-btn language-toggle" data-language-toggle onclick="EditQTranslate.set(EditQTranslate.get()==='en'?'pt':'en')" aria-label="Change language">EN</button><button class="secondary account-header-btn" id="header-register-button" onclick="openAuth('signup')">Registrar-se</button><button class="primary account-header-btn" id="header-account-button" onclick="handleHeaderAccount()">Entrar</button><div class="avatar" id="header-avatar" style="display:none">Q</div></div></header>
  <div id="workspace-content">
  <div id="overview-highlights"><section class="hero"><div class="hero-copy"><div class="eyebrow">Seu estúdio de edição online</div><h1>Ideias incríveis.<br>Criações sem limites.</h1><p>Edite imagens, vídeos e áudios em um só lugar, direto do navegador.</p><button class="primary" onclick="document.getElementById('tool-section').scrollIntoView({behavior:'smooth'})">Explorar ferramentas&nbsp; →</button></div><div class="hero-art"><div class="art-card">✦</div></div></section>
  <div class="section-head"><div><h2>Comece por aqui</h2><p>As ferramentas mais usadas, sempre à mão.</p></div></div>
@@ -263,7 +263,7 @@ let videoFile=null, videoElement=null, videoResultUrl=null, videoStream=null;
 function showWorkspace(){document.getElementById('workspace-content').style.display='block';document.getElementById('account-page').style.display='none';document.querySelector('.crumb').textContent='Workspace / Visão geral';document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.filter==='all'));}
 function showAccount(){if(!window.EditQAuth?.currentUser){openAuth();return}document.getElementById('workspace-content').style.display='none';document.getElementById('account-page').style.display='block';document.querySelector('.crumb').textContent='Workspace / Minha conta';document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.id==='account-nav'));renderAccount();}
 function handleHeaderAccount(){if(window.EditQAuth?.currentUser)showAccount();else openAuth();}
-function updateAccountHeader(){const u=window.EditQAuth?.currentUser,btn=document.getElementById('header-account-button'),register=document.getElementById('header-register-button'),avatar=document.getElementById('header-avatar');if(!btn)return;if(register)register.style.display=u?'none':'inline-flex';btn.textContent=u?'Minha conta':'Entrar';btn.title=u?(u.displayName||u.email||'Minha conta'):'Entrar na sua conta';if(avatar){avatar.style.display=u?'grid':'none';avatar.textContent=(u.displayName||u.email||'Q').trim().charAt(0).toUpperCase();}}
+function updateAccountHeader(){const u=window.EditQAuth?.currentUser,btn=document.getElementById('header-account-button'),register=document.getElementById('header-register-button'),avatar=document.getElementById('header-avatar');if(!btn)return;if(register)register.style.display=u?'none':'inline-flex';btn.textContent=window.EditQTranslate?.tr(u?'Minha conta':'Entrar')||(u?'Minha conta':'Entrar');btn.title=u?(u.displayName||u.email||'Minha conta'):'Entrar na sua conta';if(avatar){avatar.style.display=u?'grid':'none';avatar.textContent=(u.displayName||u.email||'Q').trim().charAt(0).toUpperCase();}}
 function historyKey(){return 'editq-history-'+(window.EditQAuth?.currentUser?.uid||'guest')}
 function migrateGuestHistory(uid){try{const guest=JSON.parse(localStorage.getItem('editq-history-guest')||'[]');if(!guest.length)return;const key='editq-history-'+uid;const current=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify([...guest,...current].slice(0,50)));localStorage.removeItem('editq-history-guest');}catch(e){console.warn('Não foi possível migrar o histórico local.',e)}}
 function recordHistory(tool,input,output,size){const key=historyKey();let items=[];try{items=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){}items.unshift({tool:tool,input:input,output:output,size:size,date:new Date().toISOString()});localStorage.setItem(key,JSON.stringify(items.slice(0,50)));}
@@ -348,8 +348,8 @@ function downloadProcessedFile(){
 }
 function render(){
  let q=document.getElementById('search').value.toLowerCase();
- let list=data.filter(x=>(current==='all'||x[1]===current)&&x[0].toLowerCase().includes(q));
- document.getElementById('tools').innerHTML=list.map(x=>`<div class="tool-card" onclick="openTool('${x[0]}','${x[1]}')"><div class="tile-icon ${x[4]}">${x[3]}</div><b>${x[0]}</b><small>${x[2]}</small></div>`).join('')||'<p style="color:#8b91a2">Nenhuma ferramenta encontrada.</p>';
+ let list=data.filter(x=>(current==='all'||x[1]===current)&&(x[0].toLowerCase().includes(q)||window.EditQTranslate?.tr(x[0]).toLowerCase().includes(q)||x[2].toLowerCase().includes(q)||window.EditQTranslate?.tr(x[2]).toLowerCase().includes(q)));
+ document.getElementById('tools').innerHTML=list.map(x=>`<div class="tool-card" onclick="openTool('${x[0]}','${x[1]}')"><div class="tile-icon ${x[4]}">${x[3]}</div><b>${window.EditQTranslate?.tr(x[0])||x[0]}</b><small>${window.EditQTranslate?.tr(x[2])||x[2]}</small></div>`).join('')||'<p style="color:#8b91a2">Nenhuma ferramenta encontrada.</p>';
 }
 function setFilter(f){
  current=f;
@@ -378,8 +378,8 @@ function setEditorStage(ready){
 }
 function openTool(name,kind){
  activeTool=name;
- document.getElementById('modal-title').textContent=name;
- document.getElementById('modal-desc').textContent=kind==='image'?'Escolha uma imagem para começar.':kind==='audio'?'Escolha um áudio para começar.':'Escolha um vídeo para começar.';
+ document.getElementById('modal-title').textContent=window.EditQTranslate?.tr(name)||name;
+ document.getElementById('modal-desc').textContent=window.EditQTranslate?.tr(kind==='image'?'Escolha uma imagem para começar.':kind==='audio'?'Escolha um áudio para começar.':'Escolha um vídeo para começar.')||(kind==='image'?'Escolha uma imagem para começar.':kind==='audio'?'Escolha um áudio para começar.':'Escolha um vídeo para começar.');
  document.getElementById('modal').classList.add('show');
  const isImage=kind==='image',isAudio=kind==='audio',isVideo=kind==='video';
  document.getElementById('file').accept=isImage?'image/*':isVideo?'video/*':'audio/*';
@@ -992,7 +992,9 @@ function closeModal(){document.getElementById('modal').classList.remove('show')}
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.getElementById('auth-modal').addEventListener('click',e=>{if(e.target.id==='auth-modal')closeAuth()});
 render();
+window.addEventListener('editq-language-change',()=>{render();setFilter(current);updateAccountHeader();if(document.getElementById('account-page').style.display!=='none')renderAccount();});
 </script>
+<script src="./i18n.js"></script>
 <script type="module" src="./firebase-auth.js"></script>
 <script type="module" src="./ffmpeg-engine.js"></script>
 </body></html>
