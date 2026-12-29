@@ -793,7 +793,7 @@ function buildVideoFields(name){
  }else if(name==='Comprimir vídeo'){
   c=`<label class="editor-field">Perfil de compressão<select id="video-quality"><option value="26">Arquivo menor (mais compressão)</option><option value="23" selected>Equilibrado</option><option value="19">Maior qualidade (arquivo maior)</option></select></label><p class="notice">A compressão recodifica o vídeo. O tamanho final depende da resolução, duração e conteúdo.</p>`;
  }else if(name==='Extrair áudio'){
-  c=`<p class="notice">Extrai a faixa de áudio e exporta em M4A (AAC).</p>`;
+  c=`<label class="editor-field">Formato do áudio<select id="extract-audio-format"><option value="mp3" selected>MP3 — compatível e compacto</option><option value="m4a">M4A (AAC) — boa qualidade e tamanho reduzido</option><option value="wav">WAV — sem compressão</option><option value="ogg">OGG — formato aberto</option><option value="flac">FLAC — sem perda</option></select></label><p class="notice">Escolha o formato de saída. O vídeo será mantido apenas como fonte; somente o áudio será exportado.</p>`;
  }else{
   c=`<p class="notice">Converte o vídeo para MP4 (H.264/AAC), buscando ampla compatibilidade.</p>`;
  }
@@ -874,7 +874,10 @@ async function processVideo(){
  let outputName='editq-output.mp4';
  let args=[];
  if(activeTool==='Extrair áudio'){
-  outputName='editq-audio.m4a';args=['-i',inputName,'-vn','-c:a','aac','-b:a','192k',outputName];
+  const format=document.getElementById('extract-audio-format')?.value||'mp3';
+  const audioCodecs={mp3:['-c:a','libmp3lame','-b:a','192k'],m4a:['-c:a','aac','-b:a','192k'],wav:['-c:a','pcm_s16le'],ogg:['-c:a','libvorbis','-q:a','5'],flac:['-c:a','flac']};
+  outputName='editq-audio.'+format;
+  args=['-i',inputName,'-map','0:a:0','-vn',...audioCodecs[format],outputName];
  }else if(activeTool==='Cortar vídeo'){
   outputName='editq-corte.mp4';
   // Stream copy is much faster and preserves the original quality. The cut may align to a keyframe.
