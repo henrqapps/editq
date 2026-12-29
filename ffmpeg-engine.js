@@ -44,7 +44,7 @@ async function getFFmpeg(onLog) {
       import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js")
     ]);
     const ffmpeg = new FFmpeg();
-    ffmpeg.on("log", ({ message }) => onLog?.({ message }));
+    ffmpeg.on("log", () => {}); // Technical FFmpeg output stays out of the customer interface.
     ffmpeg.on("progress", ({ progress }) => onLog?.({
       progress,
       stage: "Codificação",
