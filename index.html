@@ -284,7 +284,7 @@ document.getElementById('file').addEventListener('change',async e=>{
   videoElement.onloadedmetadata=()=>{
    document.getElementById('process-btn').disabled=false;
    const v=document.getElementById('video-preview');if(activeTool==='Cortar vídeo'){v.style.display='none';}else{v.src=url;v.style.display='block';}
-   if(activeTool==='Cortar vídeo'){setTrimDuration('video',videoElement.duration);createVideoFilmstrip();}
+   if(activeTool==='Cortar vídeo'){setupVideoTimeline();setTrimDuration('video',videoElement.duration);createVideoFilmstrip();}
    const w=document.getElementById('video-width');if(w)w.value=videoElement.videoWidth;
    const h=document.getElementById('video-height');if(h)h.value=videoElement.videoHeight;
    document.getElementById('video-meta').textContent=`${videoElement.videoWidth} × ${videoElement.videoHeight}px · ${videoElement.duration.toFixed(2)} s · ${formatBytes(file.size)}`;
