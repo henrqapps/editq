@@ -9,7 +9,7 @@ async function getFFmpeg(onLog) {
     const { toBlobURL } = await import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js");
     const ffmpeg = new FFmpeg();
     ffmpeg.on("log", ({ message }) => onLog?.({ message }));
-    ffmpeg.on("progress", ({ progress }) => onLog?.({ message: `Processando vídeo: ${Math.round(progress * 100)}%` }));
+    ffmpeg.on("progress", ({ progress }) => onLog?.({ progress, message: `Processando vídeo: ${Math.round(progress * 100)}%` }));
     const base = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
     // The browser blocks a Worker created directly from a cross-origin CDN URL.
     // Bootstrap a same-origin Blob worker, then import the official ESM worker.
@@ -31,14 +31,23 @@ async function getFFmpeg(onLog) {
 async function run(file, inputName, outputName, args, onLog) {
   const ffmpeg = await getFFmpeg(onLog);
   const { fetchFile } = await import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js");
-  await ffmpeg.writeFile(inputName, await fetchFile(file));
-  const code = await ffmpeg.exec(args);
-  if (code !== 0) throw new Error(`FFmpeg terminou com código ${code}`);
-  const data = await ffmpeg.readFile(outputName);
-  await ffmpeg.deleteFile(inputName).catch(() => {});
-  await ffmpeg.deleteFile(outputName).catch(() => {});
-  const type = outputName.endsWith(".m4a") ? "audio/mp4" : "video/mp4";
-  return new Blob([data.buffer], { type });
+  onLog?.({ stage: "Preparando arquivo", message: "Lendo arquivo de origem..." });
+  const inputData = await fetchFile(file);
+  onLog?.({ stage: "Transferindo arquivo", message: "Preparando vídeo para processamento..." });
+  await ffmpeg.writeFile(inputName, inputData);
+  onLog?.({ stage: "Processamento", message: "Executando FFmpeg..." });
+  try {
+    const code = await ffmpeg.exec(args);
+    if (code !== 0) throw new Error(`FFmpeg terminou com código ${code}`);
+    onLog?.({ stage: "Exportação", message: "Preparando arquivo final..." });
+    const data = await ffmpeg.readFile(outputName);
+    const copy = new Uint8Array(data);
+    const type = outputName.endsWith(".m4a") ? "audio/mp4" : "video/mp4";
+    return new Blob([copy], { type });
+  } finally {
+    await ffmpeg.deleteFile(inputName).catch(() => {});
+    await ffmpeg.deleteFile(outputName).catch(() => {});
+  }
 }
 
 window.EditQFFmpeg = { run };
