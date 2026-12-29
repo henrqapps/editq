@@ -64,7 +64,7 @@ main{margin-left:250px;width:calc(100% - 250px);padding:26px 42px 60px;max-width
  </div>
  <section id="account-page" style="display:none">
   <div class="section-head"><div><h2>Minha conta</h2><p>Seus dados e atividades no EditQ.</p></div><button class="secondary" onclick="showWorkspace()">Voltar ao estúdio</button></div>
-  <div class="account-card"><div class="profile-row"><img id="account-photo" class="profile-photo" alt="Foto do perfil"><div style="min-width:0"><h2 id="account-name" style="margin:0 0 3px">Sua conta</h2><div id="account-email" class="account-muted"></div><div id="account-created" class="account-muted"></div></div><button class="secondary" style="margin-left:auto" onclick="signOutEditQ()">Sair</button></div></div>
+  <div class="account-card"><div class="profile-row"><img id="account-photo" class="profile-photo" alt="Foto do perfil"><div style="min-width:0"><h2 id="account-name" style="margin:0 0 3px">Sua conta</h2><div id="account-email" class="account-muted"></div><div id="account-created" class="account-muted"></div></div><button id="account-signout" class="secondary" style="margin-left:auto" onclick="signOutEditQ()">Sair</button></div></div>
   <div class="quick" style="grid-template-columns:repeat(3,1fr);margin:16px 0">
    <div class="account-card" style="margin:0"><div class="account-muted">Total de edições</div><h2 id="account-total" style="margin:5px 0 0">0</h2></div>
    <div class="account-card" style="margin:0"><div class="account-muted">Imagens</div><h2 id="account-images" style="margin:5px 0 0">0</h2></div>
@@ -152,6 +152,7 @@ function renderAccount(){
  const u=window.EditQAuth?.currentUser;
  document.getElementById('account-name').textContent=u?(u.displayName||'Usuário EditQ'):'Entre na sua conta';
  document.getElementById('account-email').textContent=u?(u.email||''):'Faça login para ver seus dados.';
+ document.getElementById('account-signout').style.display=u?'inline-flex':'none';
  const photo=document.getElementById('account-photo');photo.src=u?.photoURL||'';photo.style.display=u?.photoURL?'block':'none';
  document.getElementById('account-created').textContent=u?.metadata?.creationTime?'Conta criada em '+new Date(u.metadata.creationTime).toLocaleDateString('pt-BR'):'';
  let items=[];try{items=JSON.parse(localStorage.getItem(historyKey())||'[]')}catch(e){}
