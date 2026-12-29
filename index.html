@@ -210,7 +210,7 @@ function setFilter(f){
  render();
 }
 document.querySelectorAll('.category-tabs .tab').forEach(b=>b.onclick=()=>setFilter(b.dataset.tab));
-document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>setFilter(b.dataset.filter));
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{if(b.id==='account-nav'){showAccount();return}showWorkspace();setFilter(b.dataset.filter||'all');});
 document.getElementById('search').addEventListener('input',render);
 function setEditorStage(ready){
  const upload=document.getElementById('file-upload');
