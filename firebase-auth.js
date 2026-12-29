@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, onAuthStateChanged
+  signInWithEmailAndPassword, onAuthStateChanged, signOut
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -12,7 +12,7 @@ const validConfig = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("
 
 let auth = null;
 let currentUser = null;
-window.EditQAuth = { currentUser: null };
+window.EditQAuth = { currentUser: null, signOut: async () => { if (auth) await signOut(auth); } };
 
 function downloadAfterLogin() {
   window.closeAuth?.();
