@@ -164,13 +164,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  <header class="topbar"><div class="crumb">Workspace <span style="color:#c4c8d2">/</span> Visão geral</div><div class="top-actions"><div class="search"><span>⌕</span><input id="search" placeholder="Buscar ferramenta..."></div><button class="secondary account-header-btn language-toggle" data-language-toggle onclick="EditQTranslate.set(EditQTranslate.get()==='en'?'pt':'en')" aria-label="Change language">EN</button><button class="secondary account-header-btn" id="header-register-button" onclick="openAuth('signup')">Registrar-se</button><button class="primary account-header-btn" id="header-account-button" onclick="handleHeaderAccount()">Entrar</button><div class="avatar" id="header-avatar" style="display:none">Q</div></div></header>
  <div id="workspace-content">
  <div id="overview-highlights"><section class="hero"><div class="hero-copy"><div class="eyebrow">Seu estúdio de edição online</div><h1>Ideias incríveis.<br>Criações sem limites.</h1><p>Edite imagens, vídeos e áudios em um só lugar, direto do navegador.</p><button class="primary" onclick="document.getElementById('tool-section').scrollIntoView({behavior:'smooth'})">Explorar ferramentas&nbsp; →</button></div><div class="hero-art"><div class="art-card">✦</div></div></section>
- <div class="section-head"><div><h2>Comece por aqui</h2><p>As ferramentas mais usadas, sempre à mão.</p></div></div>
- <section class="quick">
-  <div class="quick-card" onclick="openTool('Comprimir imagem','image')"><div class="tile-icon lav">▧</div><b>Comprimir imagem</b><small>Reduza o tamanho do arquivo</small></div>
-  <div class="quick-card" onclick="openTool('Cortar vídeo','video')"><div class="tile-icon peach">▷</div><b>Cortar vídeo</b><small>Remova trechos indesejados</small></div>
-  <div class="quick-card" onclick="openTool('Converter áudio','audio')"><div class="tile-icon mint">♫</div><b>Converter áudio</b><small>Troque o formato do arquivo</small></div>
-  <div class="quick-card" onclick="openTool('Redimensionar imagem','image')"><div class="tile-icon blue">⤢</div><b>Redimensionar</b><small>Ajuste altura e largura</small></div>
- </section></div>
+ </div>
 
  <section id="tool-section">
  <div class="section-head"><div><h2>Explore as ferramentas</h2><p>Escolha uma categoria e encontre o que precisa.</p></div><button class="see" onclick="setFilter('all')">Ver todas</button></div>
