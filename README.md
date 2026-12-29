@@ -1,65 +1,69 @@
-# EditQ — plataforma web (protótipo avançado)
+# EditQ — estúdio criativo online
 
-Aplicação estática para ferramentas de imagem, áudio e vídeo. O processamento é feito no navegador; o projeto não envia arquivos de mídia para um backend próprio.
+O EditQ é uma aplicação web estática para edição de imagens, áudio e vídeo diretamente no navegador. Nesta fase, todas as ferramentas disponíveis são gratuitas. Não há planos Premium, assinaturas ou pagamentos.
 
-## O que está incluído nesta versão
+## Ferramentas disponíveis nesta versão
 
-- Imagem: comprimir, redimensionar, converter JPG/PNG/WEBP e cortar.
-- Áudio: cortar, ajustar volume, alterar velocidade, juntar e exportar WAV.
-- Vídeo: cortar, comprimir, converter para MP4, redimensionar e extrair áudio M4A com FFmpeg.wasm.
-- Firebase Authentication preparado para Google e e-mail/senha.
-- Download protegido por login: depois da autenticação, o download pendente é iniciado automaticamente.
+- **Imagem:** comprimir, redimensionar, converter entre JPG/PNG/WEBP e cortar.
+- **Áudio:** cortar, exportar para WAV, ajustar volume, juntar arquivos e alterar velocidade.
+- **Vídeo:** cortar, comprimir, converter/exportar MP4, extrair áudio e redimensionar com FFmpeg.wasm.
 
-## O que ainda não está pronto
+A lista acima descreve as ferramentas exibidas na vitrine. Antes de uma publicação ampla, cada fluxo deve ser testado em navegadores e arquivos de tamanhos variados.
 
-As opções que aparecem na vitrine mas não têm implementação real incluem remoção de fundo/IA, colagem, imagem para PDF, GIF, junção de vídeos, legendas, remoção de ruído, transcrição e gravação de áudio. Não anuncie essas ferramentas como disponíveis até implementar e testar.
+## Ainda não disponível
+
+Remoção de fundo, recursos de IA, colagem, imagem para PDF, GIF, legendas, junção de vídeos, remoção de ruído, transcrição e gravação de áudio não fazem parte da versão funcional atual e não são anunciados na vitrine.
+
+## Privacidade e processamento
+
+Os arquivos de mídia são processados localmente no navegador pelas ferramentas implementadas; o EditQ não possui um backend próprio para receber esses arquivos. O Firebase Authentication é utilizado para autenticação de contas e liberação do download. Consulte as páginas de Privacidade e Termos no site para os detalhes.
 
 ## Rodar localmente
 
-É necessário servir os arquivos por HTTP (não abra `index.html` diretamente como `file://`, pois os módulos ES e FFmpeg precisam de servidor).
+Sirva os arquivos por HTTP (não abra `index.html` diretamente via `file://`):
 
-Com Python:
 ```bash
 python -m http.server 8000
 ```
-Abra `http://localhost:8000`.
 
-Ou use a extensão Live Server do VS Code.
+Acesse `http://localhost:8000`.
 
-## Configurar Firebase (gratuito dentro dos limites do Spark)
+## Firebase Authentication
 
-1. Acesse https://console.firebase.google.com/ e crie um projeto.
-2. Adicione um aplicativo Web e copie a configuração.
-3. Preencha `firebase-config.js` com `apiKey`, `authDomain`, `projectId` e `appId`.
-4. Em Authentication → Sign-in method, habilite **Google** e **E-mail/Senha**.
-5. Em Authentication → Settings → Authorized domains, adicione `localhost` para testes e o domínio publicado.
-6. Teste cadastro, login Google, login por e-mail, logout/retorno e download após autenticação.
+1. Configure o projeto Firebase e o aplicativo Web.
+2. Preencha `firebase-config.js` com `apiKey`, `authDomain`, `projectId` e `appId`.
+3. Em Authentication → Sign-in method, habilite Google e E-mail/Senha.
+4. Em Authentication → Settings → Authorized domains, adicione `localhost` para testes e o domínio publicado.
+5. Teste cadastro, login Google, login por e-mail, logout e download após autenticação.
 
-A configuração do Firebase Web é pública por desenho; não coloque senhas, service-account JSON ou chaves privadas no frontend. Configure regras e restrições de API no console. Este protótipo não usa Firestore nem armazena arquivos dos usuários.
+A configuração do Firebase Web é pública por desenho. Não coloque senhas, service-account JSON ou chaves privadas no frontend. Restrinja a chave de API e configure os domínios autorizados no console.
 
-## Publicar no Cloudflare Pages (plano gratuito)
+## Publicar no Cloudflare Pages
 
-1. Crie um repositório GitHub e envie o conteúdo desta pasta.
-2. No Cloudflare Dashboard, abra Workers & Pages → Create → Pages → Connect to Git.
-3. Escolha o repositório.
-4. Framework preset: **None**. Build command: deixe vazio. Build output directory: `/` (ou a raiz do projeto, conforme a interface atual).
-5. Faça o deploy.
-6. Copie o domínio `*.pages.dev` e adicione-o aos Authorized domains do Firebase.
-7. Teste o login e processamento em Chrome, Edge e Firefox.
+1. Conecte este repositório ao Cloudflare Pages.
+2. Framework preset: **None**.
+3. Build command: `exit 0`.
+4. Build output directory: `/` (raiz do repositório).
+5. Faça o deploy e adicione o domínio `*.pages.dev` aos domínios autorizados do Firebase.
+6. Teste login, processamento e downloads no endereço publicado.
 
-Também é possível fazer deploy direto por upload dos arquivos estáticos, conforme as opções disponíveis na conta.
+## Google AdSense
 
-## Limitações técnicas importantes
+A integração de anúncios ainda não foi ativada. Primeiro publique o site, conclua as páginas institucionais e publique conteúdo editorial original em **EditQ Guides**. Depois, solicite a análise do site no AdSense. O Google precisa aprovar o domínio; não existe garantia de aprovação. Só adicione o código e o publisher ID após criar a conta e concluir as etapas oficiais.
 
-- FFmpeg.wasm é pesado: o núcleo WebAssembly é baixado sob demanda e pode consumir bastante RAM/CPU. Comece testando com vídeos pequenos (ex.: até 50–100 MB); isso é uma orientação de teste, não um limite garantido.
-- A compatibilidade de codecs depende do build FFmpeg e do navegador. MP4 com H.264/AAC é o formato de saída previsto, mas deve ser testado em dispositivos reais.
-- A versão usa processamento no navegador, sem custo por minuto de servidor. Ainda há custos indiretos de internet, energia, tráfego e eventuais limites dos serviços gratuitos.
-- Antes de produção: adicionar limites de tamanho, barra de progresso, cancelamento, tratamento de memória, acessibilidade, política de privacidade, termos, testes de segurança e testes automatizados.
+Não inserir anúncios no editor, junto aos controles de processamento ou download, nem usar intersticiais no fluxo de download.
 
-## Arquivos
+## Limitações técnicas
 
-- `index.html`: interface e ferramentas já integradas.
-- `firebase-config.js`: configuração Firebase a preencher.
-- `firebase-auth.js`: login e proteção de download.
+- FFmpeg.wasm pode consumir bastante memória e CPU; comece testando vídeos pequenos.
+- Compatibilidade e codecs variam conforme navegador e arquivo de origem.
+- Processamento local reduz a necessidade de infraestrutura de mídia, mas não elimina custos indiretos de tráfego, hospedagem de serviços externos ou uso dos dispositivos.
+- Antes de produção, concluir testes de acessibilidade, segurança, limites de arquivo, erros, memória e compatibilidade.
+
+## Arquivos principais
+
+- `index.html`: interface, catálogo e ferramentas.
+- `firebase-config.js`: configuração pública do Firebase.
+- `firebase-auth.js`: autenticação e liberação de download.
 - `ffmpeg-engine.js`: carregamento sob demanda do FFmpeg.wasm.
-- `_headers`: cabeçalhos HTTP básicos para Cloudflare Pages.
+- `_headers`: cabeçalhos HTTP para Cloudflare Pages.
