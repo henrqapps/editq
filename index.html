@@ -96,7 +96,7 @@ main{margin-left:250px;width:calc(100% - 250px);padding:26px 42px 60px;max-width
   <button class="secondary" id="process-btn" onclick="processImage()" disabled>Processar imagem</button>
   <button class="primary" id="download-btn" onclick="requestDownload()" disabled>Baixar resultado</button>
 </div>
-<div class="notice" style="margin-top:12px">Processamento local no navegador. Vídeo usa FFmpeg.wasm e exporta MP4/M4A. GIF, junção de vídeos, legendas, colagem e remoção de fundo ainda precisam ser implementados. Configure o Firebase para ativar o login real.</div>
+<div class="notice" style="margin-top:12px">✨ Dica: para um resultado mais rápido, mantenha esta aba aberta enquanto seu arquivo é preparado. Seus arquivos são processados diretamente no navegador.</div>
 </div></div>
 <div class="modal" id="auth-modal"><div class="modal-box">
 <div class="modal-head"><b>Entre para baixar</b><button class="close" onclick="closeAuth()">✕</button></div>
@@ -461,10 +461,29 @@ async function processVideo(){
  updateProcessing(0,'Carregando o mecanismo de vídeo...','Inicialização');
  try{
   let blob;
+  const friendlyStages={
+   'Inicialização':'Preparando o editor de vídeo',
+   'Biblioteca':'Preparando os componentes',
+   'Baixando núcleo FFmpeg':'Preparando os componentes',
+   'Baixando mecanismo WebAssembly':'Preparando os componentes',
+   'Pronto':'Tudo pronto',
+   'Preparação':'Preparando seu vídeo',
+   'Transferência':'Carregando seu vídeo na memória',
+   'Processamento':'Editando seu vídeo',
+   'Codificação':'Ajustando imagem e som',
+   'Exportação':'Finalizando seu arquivo',
+   'Conversão de compatibilidade':'Ajustando formato do vídeo'
+  };
   const report=function(message){
-   if(message?.stage)document.getElementById('processing-stage').textContent=message.stage;
-   if(message?.message){document.getElementById('processing-status').textContent=message.message;document.getElementById('video-meta').textContent=message.message;}
-   if(message?.progress!==undefined)updateProcessing(message.progress*100,message.message||'Preparando... ',message.stage||'Preparação');
+   const stage=friendlyStages[message?.stage]||'Processando seu vídeo';
+   if(message?.progress!==undefined){
+    const pct=Math.max(0,Math.min(100,Math.round(message.progress*100)));
+    updateProcessing(pct,pct>=99?'Quase pronto…':'Estamos trabalhando no seu vídeo…',stage);
+   }else if(message?.stage){
+    document.getElementById('processing-stage').textContent=stage;
+    document.getElementById('processing-status').textContent='Seu vídeo está sendo preparado. Isso pode levar alguns instantes.';
+   }
+   if(message?.stage)document.getElementById('video-meta').textContent=stage+'…';
   };
   try{
    blob=await window.EditQFFmpeg.run(videoFile,inputName,outputName,args,report);
