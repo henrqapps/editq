@@ -50,7 +50,7 @@ async function getFFmpeg(onLog) {
       message: "Processando vídeo: " + Math.round(progress * 100) + "%"
     }));
 
-    const base = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+    const base = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm";
     const workerModuleURL = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/esm/worker.js";
     onLog?.({ stage: "Biblioteca", message: "Baixando componentes do mecanismo..." });
 
