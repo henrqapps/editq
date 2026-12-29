@@ -106,7 +106,7 @@ main{background:transparent}
 .account-header-btn{background:linear-gradient(110deg,#ffe23b,#f2c400)!important;color:#080808!important}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffd600!important;outline-offset:2px}
 @media(max-width:760px){.sidebar{background:#090909!important}.topbar{border-color:#292929}}
-</style>
+#overview-highlights{display:block}#workspace-content.filtered-view #overview-highlights{display:none!important}#workspace-content.filtered-view #tool-section{margin-top:8px}#workspace-content.filtered-view #tool-section .section-head{margin-top:0;padding-top:8px}#workspace-content.filtered-view .tools{margin-top:16px}</style>
 </head>
 <body>
 <div class="app">
@@ -123,14 +123,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <main>
  <header class="topbar"><div class="crumb">Workspace <span style="color:#c4c8d2">/</span> Visão geral</div><div class="top-actions"><div class="search"><span>⌕</span><input id="search" placeholder="Buscar ferramenta..."></div><button class="primary account-header-btn" id="header-account-button" onclick="handleHeaderAccount()">Entrar</button><div class="avatar" id="header-avatar" style="display:none">Q</div></div></header>
  <div id="workspace-content">
- <section class="hero"><div class="hero-copy"><div class="eyebrow">Seu estúdio de edição online</div><h1>Ideias incríveis.<br>Criações sem limites.</h1><p>Edite imagens, vídeos e áudios em um só lugar, direto do navegador.</p><button class="primary" onclick="document.getElementById('tool-section').scrollIntoView({behavior:'smooth'})">Explorar ferramentas&nbsp; →</button></div><div class="hero-art"><div class="art-card">✦</div></div></section>
+ <div id="overview-highlights"><section class="hero"><div class="hero-copy"><div class="eyebrow">Seu estúdio de edição online</div><h1>Ideias incríveis.<br>Criações sem limites.</h1><p>Edite imagens, vídeos e áudios em um só lugar, direto do navegador.</p><button class="primary" onclick="document.getElementById('tool-section').scrollIntoView({behavior:'smooth'})">Explorar ferramentas&nbsp; →</button></div><div class="hero-art"><div class="art-card">✦</div></div></section>
  <div class="section-head"><div><h2>Comece por aqui</h2><p>As ferramentas mais usadas, sempre à mão.</p></div></div>
  <section class="quick">
   <div class="quick-card" onclick="openTool('Comprimir imagem','image')"><div class="tile-icon lav">▧</div><b>Comprimir imagem</b><small>Reduza o tamanho do arquivo</small></div>
   <div class="quick-card" onclick="openTool('Cortar vídeo','video')"><div class="tile-icon peach">▷</div><b>Cortar vídeo</b><small>Remova trechos indesejados</small></div>
   <div class="quick-card" onclick="openTool('Converter áudio','audio')"><div class="tile-icon mint">♫</div><b>Converter áudio</b><small>Troque o formato do arquivo</small></div>
   <div class="quick-card" onclick="openTool('Redimensionar imagem','image')"><div class="tile-icon blue">⤢</div><b>Redimensionar</b><small>Ajuste altura e largura</small></div>
- </section>
+ </section></div>
+
  <section id="tool-section">
  <div class="section-head"><div><h2>Explore as ferramentas</h2><p>Escolha uma categoria e encontre o que precisa.</p></div><button class="see" onclick="setFilter('all')">Ver todas</button></div>
  <div class="category-tabs"><button class="tab active" data-tab="all">Todas</button><button class="tab" data-tab="image">Imagens</button><button class="tab" data-tab="video">Vídeos</button><button class="tab" data-tab="audio">Áudios</button></div>
@@ -281,8 +282,15 @@ function render(){
 }
 function setFilter(f){
  current=f;
+ const workspace=document.getElementById('workspace-content');
+ workspace.classList.toggle('filtered-view',f!=='all');
  document.querySelectorAll('.category-tabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===f));
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.filter===f));
+ const heading=document.querySelector('#tool-section .section-head h2');
+ const subtitle=document.querySelector('#tool-section .section-head p');
+ const labels={all:['Explore as ferramentas','Escolha uma categoria e encontre o que precisa.'],image:['Ferramentas de imagem','Edite, converta, comprima e redimensione suas imagens.'],video:['Ferramentas de vídeo','Corte, converta, comprima e ajuste seus vídeos.'],audio:['Ferramentas de áudio','Corte, converta e ajuste seus arquivos de áudio.']};
+ if(heading)heading.textContent=labels[f][0];
+ if(subtitle)subtitle.textContent=labels[f][1];
  render();
 }
 document.querySelectorAll('.category-tabs .tab').forEach(b=>b.onclick=()=>setFilter(b.dataset.tab));
