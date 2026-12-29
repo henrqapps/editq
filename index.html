@@ -490,7 +490,7 @@ function processImage(){
  processBtn.disabled=true;processBtn.textContent='Preparando imagem…';
  startProcessingPopup(activeTool);
  updateProcessing(20,'Preparando sua imagem…','Preparação');
- canvas.toBlob(blob=>{
+ try{canvas.toBlob(blob=>{
   if(!blob){
    failProcessing(new Error('Não foi possível gerar a imagem. Tente outro formato.'));
    processBtn.disabled=false;processBtn.textContent='Processar imagem';return;
@@ -498,16 +498,24 @@ function processImage(){
   resultBlob=blob;
   if(resultUrl)URL.revokeObjectURL(resultUrl);
   resultUrl=URL.createObjectURL(blob);
+  const previewWrap=document.querySelector('#image-controls .preview-wrap');
   let preview=document.getElementById('image-preview');
-  if(!preview){const wrap=document.querySelector('#image-controls .preview-wrap');wrap.innerHTML='<img id="image-preview" alt="Resultado do corte" style="display:block"><div class="result-meta" id="result-meta"></div>';preview=document.getElementById('image-preview')}
+  if(!preview){
+   previewWrap.innerHTML='<img id="image-preview" alt="Resultado do corte" style="display:block;max-width:100%;max-height:62vh;object-fit:contain"><div class="result-meta" id="result-meta"></div>';
+   preview=document.getElementById('image-preview');
+  }
   preview.src=resultUrl;preview.style.display='block';
-  document.getElementById('preview-empty').style.display='none';
-  document.getElementById('result-meta').textContent='Resultado: '+outW+' × '+outH+'px · '+formatBytes(blob.size)+' · '+(blob.size<sourceFile.size?'redução de '+Math.round((1-blob.size/sourceFile.size)*100)+'%':'arquivo '+Math.round((blob.size/sourceFile.size-1)*100)+'% maior');
+  const emptyPreview=document.getElementById('preview-empty');if(emptyPreview)emptyPreview.style.display='none';
+  const resultMeta=document.getElementById('result-meta')||document.getElementById('crop-result-meta');
+  if(resultMeta)resultMeta.textContent='Resultado: '+outW+' × '+outH+'px · '+formatBytes(blob.size)+' · '+(blob.size<sourceFile.size?'redução de '+Math.round((1-blob.size/sourceFile.size)*100)+'%':'arquivo '+Math.round((blob.size/sourceFile.size-1)*100)+'% maior');
   document.getElementById('download-btn').disabled=false;
   recordHistory(activeTool,sourceFile?.name,'Imagem processada',formatBytes(blob.size));
   finishProcessing();
   processBtn.disabled=false;processBtn.textContent='Processar imagem';
  },format,quality);
+ }catch(error){
+  failProcessing(error);processBtn.disabled=false;processBtn.textContent='Processar imagem';
+ }
 }
 function formatTrimTime(seconds){const value=Math.max(0,Number(seconds)||0);const mins=Math.floor(value/60);const secs=Math.floor(value%60);const tenths=Math.floor((value%1)*10);return mins.toString().padStart(2,'0')+':'+secs.toString().padStart(2,'0')+(tenths?'.'+tenths:'');}
 function syncTrimRange(kind,which,value){
