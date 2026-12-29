@@ -350,7 +350,8 @@ function resetEditor(){
  if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;
  if(resultUrl)URL.revokeObjectURL(resultUrl);resultUrl=null;
  document.getElementById('modal').classList.remove('crop-mode');
- document.getElementById('image-preview').style.display='none';
+ const imagePreviewReset=document.getElementById('image-preview');if(imagePreviewReset)imagePreviewReset.style.display='none';
+ const imagePreviewWrap=document.querySelector('#image-controls .preview-wrap');if(imagePreviewWrap)imagePreviewWrap.innerHTML='<img id="image-preview" alt="Prévia do resultado" style="display:none"><span id="preview-empty" class="notice">A prévia aparecerá aqui.</span><div class="result-meta" id="result-meta"></div>';
  document.getElementById('preview-empty').style.display='block';
  document.getElementById('result-meta').textContent='';
  document.getElementById('process-btn').disabled=true;
@@ -496,7 +497,8 @@ function processImage(){
   resultBlob=blob;
   if(resultUrl)URL.revokeObjectURL(resultUrl);
   resultUrl=URL.createObjectURL(blob);
-  const preview=document.getElementById('image-preview');
+  let preview=document.getElementById('image-preview');
+  if(!preview){const wrap=document.querySelector('#image-controls .preview-wrap');wrap.innerHTML='<img id="image-preview" alt="Resultado do corte" style="display:block"><div class="result-meta" id="result-meta"></div>';preview=document.getElementById('image-preview')}
   preview.src=resultUrl;preview.style.display='block';
   document.getElementById('preview-empty').style.display='none';
   document.getElementById('result-meta').textContent='Resultado: '+outW+' × '+outH+'px · '+formatBytes(blob.size)+' · '+(blob.size<sourceFile.size?'redução de '+Math.round((1-blob.size/sourceFile.size)*100)+'%':'arquivo '+Math.round((blob.size/sourceFile.size-1)*100)+'% maior');
