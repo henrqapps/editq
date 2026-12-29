@@ -15,10 +15,13 @@ let currentUser = null;
 window.EditQAuth = { currentUser: null };
 
 function downloadAfterLogin() {
-  if (typeof window.downloadProcessedFile === "function") {
-    window.closeAuth?.();
-    window.downloadProcessedFile();
+  window.closeAuth?.();
+  const processing = document.getElementById("processing-modal");
+  if (processing?.classList.contains("show")) {
+    window.updateProcessingAccess?.();
+    return;
   }
+  if (typeof window.downloadProcessedFile === "function") window.downloadProcessedFile();
 }
 
 if (validConfig) {
@@ -49,6 +52,8 @@ if (validConfig) {
       const wasSignedOut = !currentUser;
       currentUser = user;
       window.EditQAuth.currentUser = user;
+      window.renderAccount?.();
+      window.updateProcessingAccess?.();
       if (user) {
         setStatus("Conta autenticada: " + user.email + ". Seu download será liberado.");
         if (wasSignedOut && document.getElementById("auth-modal")?.classList.contains("show")) {
