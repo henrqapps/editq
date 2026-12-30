@@ -251,7 +251,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 </div></div>
 <div class="modal" id="auth-modal"><div class="modal-box">
 <div class="modal-head"><b>Entre para baixar</b><button class="close" onclick="closeAuth()">✕</button></div>
-<p>Crie sua conta gratuita ou entre para liberar seu download.</p>
+<p>Seu primeiro download é grátis. Para continuar baixando, crie sua conta gratuita ou entre.</p>
 <button class="tab" id="google-login" style="width:100%;padding:12px">Continuar com Google</button>
 <div style="height:12px"></div>
 <label class="editor-field">E-mail<input id="auth-email" type="email" autocomplete="email" placeholder="voce@email.com"></label>
@@ -365,9 +365,21 @@ function finishProcessing(){updateProcessing(100,'Processamento concluído!','Co
 
 function openAuth(mode='login'){const modal=document.getElementById('auth-modal');const heading=modal.querySelector('.modal-head b');const signup=document.getElementById('email-signup');const login=document.getElementById('email-login');heading.textContent=mode==='signup'?'Crie sua conta gratuita':'Entre na sua conta';signup.classList.toggle('primary',mode==='signup');signup.classList.toggle('secondary',mode!=='signup');login.classList.toggle('primary',mode!=='signup');login.classList.toggle('secondary',mode==='signup');modal.classList.add('show')}
 function closeAuth(){document.getElementById('auth-modal').classList.remove('show')}
+const FREE_DOWNLOAD_KEY='editq-free-download-used-v1';
+function hasUsedFreeDownload(){
+ try{return localStorage.getItem(FREE_DOWNLOAD_KEY)==='1'}catch(e){return false}
+}
+function markFreeDownloadUsed(){
+ try{localStorage.setItem(FREE_DOWNLOAD_KEY,'1')}catch(e){}
+}
 function requestDownload(){
   if(!resultBlob){alert('Primeiro processe seu arquivo.');return}
   if(window.EditQAuth && window.EditQAuth.currentUser){downloadProcessedFile();return}
+  if(!hasUsedFreeDownload()){
+   downloadProcessedFile();
+   markFreeDownloadUsed();
+   return;
+  }
   openAuth();
 }
 function downloadProcessedFile(){
