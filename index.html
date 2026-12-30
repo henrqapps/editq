@@ -283,10 +283,57 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #tool-fields.resize-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:12px;margin:0 0 12px}
 #tool-fields.resize-fields>.editor-field{min-width:0;gap:7px;color:#bdbdbd;font-size:12px;font-weight:650}
 #tool-fields.resize-fields>.editor-field input:not([type=checkbox]),#tool-fields.resize-fields>.editor-field select{box-sizing:border-box;min-width:0;width:100%;height:44px;padding:9px 12px;background:#202020;border:1px solid #484848;border-radius:10px;color:#f5f5f5;font-size:14px}
-#tool-fields.resize-fields>.editor-field[style*="grid-column"]{grid-column:1/-1;display:block;margin-top:0}
+#tool-fields.resize-fields>.resize-ratio-option{grid-column:1/-1;display:block;margin-top:0}
 #tool-fields.resize-fields>.editor-field[style*="grid-column"] span{display:flex;align-items:center;gap:8px}
 #tool-fields.resize-fields input[type=checkbox]{accent-color:#ffe500}
 @media(max-width:560px){#tool-fields.resize-fields{grid-template-columns:1fr 1fr;gap:9px}#tool-fields.resize-fields>.editor-field:last-child{grid-column:1/-1}}
+
+/* Refinamento final do popup de resultado e dos campos de redimensionamento */
+#processing-result-content .processing-result-top{
+  padding:12px 14px;margin:12px 0 16px;border:1px solid #3d3a20;
+  border-radius:14px;background:linear-gradient(120deg,#1a1912,#11110d);
+}
+#processing-result-content .processing-success{margin:0}
+#processing-result-content .processing-file-compare{
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px;
+}
+#processing-result-content .processing-file-card,
+#processing-result-content .processing-file-card.output{
+  flex:1 1 220px;min-width:0;padding:11px 13px;border:1px solid #39372a;
+  border-radius:12px;background:linear-gradient(145deg,#191914,#12120f);
+  box-shadow:none;
+}
+#processing-result-content .processing-file-grid{
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;
+}
+#processing-result-content .processing-file-stat{
+  display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap;
+}
+#processing-result-content .processing-file-stat small{font-size:9px;color:#aaa58c}
+#processing-result-content .processing-file-stat strong{font-size:11px;color:#f5f1df}
+#processing-result-content .processing-delta{
+  flex:1 0 100%;margin:1px 0 0;padding:7px 10px;border:1px solid #333127;
+  border-radius:9px;background:#171711;color:#bdb79c;font-size:10px;
+}
+#processing-result-content .processing-result-note{margin:9px 0 0!important;color:#a9a58f!important}
+#processing-result-content .processing-preview{
+  border:1px solid #33332b;background:linear-gradient(145deg,#171715,#0d0d0c);
+  border-radius:14px;
+}
+#tool-fields.resize-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#tool-fields.resize-fields>.editor-field{min-width:0}
+@media(max-width:560px){
+  #processing-result-content .processing-result-top{gap:10px}
+  #processing-result-content .processing-result-actions{width:100%;margin:0}
+  #processing-result-content .processing-result-actions button{flex:1}
+  #processing-result-content .processing-file-compare{display:grid;grid-template-columns:1fr;gap:7px}
+  #processing-result-content .processing-file-card,
+  #processing-result-content .processing-file-card.output{width:100%}
+  #tool-fields.resize-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #tool-fields.resize-fields>.editor-field input:not([type=checkbox]),
+  #tool-fields.resize-fields>.editor-field select{height:42px;padding:8px 6px;font-size:12px}
+}
+
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6962290774123964" crossorigin="anonymous"></script>
 </head>
@@ -471,7 +518,7 @@ function retryProcessing(){closeProcessingPopup();processImage();}
 function failProcessing(err){const pm=document.getElementById('processing-modal');pm.dataset.done='0';pm.dataset.failed='1';document.getElementById('processing-progress-content').style.display='block';document.getElementById('processing-result-content').style.display='none';document.getElementById('processing-status').textContent='Não foi possível concluir o processamento.';document.getElementById('processing-detail').textContent=err?.message||'Verifique o arquivo e tente novamente.';document.getElementById('processing-stage').textContent='Não concluído';updateProcessingAccess();}
 function fileExtension(name,type){const ext=(String(name||'').match(/\.([^.]+)$/)||[])[1];return (ext||String(type||'').split('/')[1]||'—').toUpperCase().replace('JPEG','JPG')}
 function processingStat(label,value){return '<div class="processing-file-stat"><small>'+label+'</small><strong>'+safeText(value||'—')+'</strong></div>'}
-function processingFileCard(kind,info){if(!info)return '';const output=kind==='output',isImage=activeTool.includes('imagem')||activeTool==='Remover fundo',isAudio=activeTool.includes('áudio')||activeTool==='Extrair áudio';const stats=[processingStat('FORMATO',info.extension),processingStat('TAMANHO',info.size)];if(!isAudio&&info.resolution&&info.resolution!=='—')stats.push(processingStat('RESOLUÇÃO',info.resolution));if(!isImage&&!isAudio&&info.duration&&info.duration!=='—')stats.push(processingStat('DURAÇÃO',info.duration));return '<article class="processing-file-card '+(output?'output':'')+'"><div class="processing-file-card-head"><span>'+(output?'Resultado':'Arquivo original')+'</span><span>'+safeText(info.extension||'ARQUIVO')+'</span></div><div class="processing-file-name">'+safeText(info.name||'Arquivo')+'</div><div class="processing-file-grid">'+stats.join('')+'</div></article>'}
+function processingFileCard(kind,info){if(!info)return '';const output=kind==='output',isImage=activeTool.includes('imagem')||activeTool==='Remover fundo',isAudio=activeTool.includes('áudio')||activeTool==='Extrair áudio';const stats=[processingStat('FORMATO',info.extension),processingStat('TAMANHO',info.size)];if(!isAudio&&info.resolution&&info.resolution!=='—')stats.push(processingStat('RESOLUÇÃO',info.resolution));if(!isImage&&!isAudio&&info.duration&&info.duration!=='—')stats.push(processingStat('DURAÇÃO',info.duration));return '<article class="processing-file-card '+(output?'output':'')+'"><div class="processing-file-grid">'+stats.join('')+'</div></article>'}
 function captureProcessingInput(file,extra={}){processingInputDetails={name:file?.name||'Arquivo',extension:fileExtension(file?.name,file?.type),size:formatBytes(file?.size||0),resolution:extra.resolution||'—',duration:extra.duration||'—'};}
 async function getProcessingOutputDetails(){const blob=resultBlob;if(!blob)return null;const type=blob.type||'';let name='editq-resultado.'+(type.includes('png')?'png':type.includes('webp')?'webp':type.includes('jpeg')?'jpg':type.includes('mp4')?'mp4':type.includes('mpeg')?'mp3':type.includes('wav')?'wav':type.split('/')[1]||'bin');let resolution='—',duration='—';if(type.startsWith('image/')){try{const bitmap=await createImageBitmap(blob);resolution=bitmap.width+' × '+bitmap.height+' px';bitmap.close()}catch{if(sourceImage)resolution=sourceImage.naturalWidth+' × '+sourceImage.naturalHeight+' px'}}else if(type.startsWith('video/')){try{const url=URL.createObjectURL(blob),v=document.createElement('video');v.preload='metadata';await new Promise((resolve,reject)=>{v.onloadedmetadata=resolve;v.onerror=reject;v.src=url});resolution=v.videoWidth+' × '+v.videoHeight+' px';duration=formatTrimTime(v.duration);URL.revokeObjectURL(url)}catch{if(videoElement){resolution=videoElement.videoWidth+' × '+videoElement.videoHeight+' px';duration=formatTrimTime(videoElement.duration)}}}else if(type.startsWith('audio/')){if(decodedAudio[0])duration=formatTrimTime(decodedAudio[0].duration)}return {name,extension:fileExtension(name,type),size:formatBytes(blob.size),resolution,duration}}
 function processingSuccessMessage(){const messages={'Comprimir imagem':'Imagem comprimida!','Redimensionar imagem':'Imagem redimensionada!','Converter imagem':'Imagem convertida!','Cortar imagem':'Imagem recortada!','Remover fundo':'Fundo removido!','Cortar vídeo':'Vídeo cortado!','Comprimir vídeo':'Vídeo comprimido!','Converter vídeo':'Vídeo convertido!','Extrair áudio':'Áudio extraído!','Redimensionar vídeo':'Vídeo redimensionado!','Cortar áudio':'Áudio cortado!','Converter áudio':'Áudio convertido!','Ajustar volume':'Volume ajustado!','Juntar áudios':'Áudios unidos!','Alterar velocidade':'Velocidade ajustada!'};return messages[activeTool]||'Arquivo processado!'}
@@ -592,7 +639,7 @@ function buildFields(name){
  if(name==='Comprimir imagem'){
   content=`<label class="editor-field">Qualidade <input id="quality" type="range" min="10" max="100" value="78" oninput="document.getElementById('quality-value').textContent=this.value+'%'"><span id="quality-value">78%</span></label><label class="editor-field">Formato de saída<select id="format"><option value="image/jpeg">JPG</option><option value="image/webp">WEBP</option><option value="image/png">PNG</option></select></label>`;
  }else if(name==='Redimensionar imagem'){
-  content=`<label class="editor-field">Largura (px)<input id="width" type="number" min="1" placeholder="Ex.: 1200"></label><label class="editor-field">Altura (px)<input id="height" type="number" min="1" placeholder="Ex.: 800"></label><label class="editor-field" style="grid-column:1/-1"><span><input id="keep-ratio" type="checkbox" checked style="width:auto"> Manter proporção</span></label><label class="editor-field">Formato<select id="format"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WEBP</option></select></label>`;
+  content=`<label class="editor-field">Largura (px)<input id="width" type="number" min="1" placeholder="Ex.: 1200"></label><label class="editor-field">Altura (px)<input id="height" type="number" min="1" placeholder="Ex.: 800"></label><label class="editor-field">Formato<select id="format"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WEBP</option></select></label><label class="editor-field resize-ratio-option"><span><input id="keep-ratio" type="checkbox" checked style="width:auto"> Manter proporção</span></label>`;
  }else if(name==='Converter imagem'){
   content=`<label class="editor-field">Formato desejado<select id="format"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WEBP</option></select></label><label class="editor-field">Qualidade (JPG/WEBP)<input id="quality" type="range" min="10" max="100" value="85"></label>`;
  }else if(name==='Cortar imagem'){
