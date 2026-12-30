@@ -675,7 +675,11 @@ async function processBackgroundRemoval(){
   processBtn.disabled=false;processBtn.textContent='Processar imagem';
  }
 }
+function stopEditorMediaPlayback(){
+ document.querySelectorAll('audio, video').forEach(media=>{try{media.pause()}catch(e){}});
+}
 function processImage(){
+ stopEditorMediaPlayback();
  if(['Cortar áudio','Converter áudio','Ajustar volume','Alterar velocidade','Juntar áudios'].includes(activeTool)){processAudio();return}
  if(['Cortar vídeo','Comprimir vídeo','Converter vídeo','Extrair áudio','Redimensionar vídeo'].includes(activeTool)){processVideo();return}
  if(activeTool==='Remover fundo'){processBackgroundRemoval();return}
