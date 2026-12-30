@@ -166,7 +166,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 @media(max-width:760px){.language-switch{min-height:36px;padding:2px}.language-switch button{min-width:32px;height:30px;padding:0 7px}}
 
 .seo-content{margin-top:34px;padding:26px 28px;border:1px solid #39320b;border-left:3px solid #ffd600;border-radius:16px;background:linear-gradient(135deg,#111 0%,#171505 100%);color:#e9e9e9}.seo-content .seo-kicker{font-size:11px;font-weight:900;letter-spacing:1.5px;color:#ffe000}.seo-content h2{font-size:23px;line-height:1.25;margin:8px 0 10px;color:#fff}.seo-content>p,.seo-content li{color:#bdbdbd;font-size:14px}.seo-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}.seo-feature-grid article{padding:16px;border:1px solid #353535;border-radius:12px;background:#111}.seo-feature-grid h3,.seo-content>h3{font-size:15px;color:#ffe000;margin:0 0 7px}.seo-feature-grid p{font-size:13px;color:#bdbdbd;margin:0}.seo-content ul{padding-left:20px}.seo-content li{margin:7px 0}.seo-content a{color:#ffe000;font-weight:700}@media(max-width:760px){.seo-content{padding:20px}.seo-feature-grid{grid-template-columns:1fr}}
-.bg-remove-info{grid-column:1/-1;display:grid;gap:10px}.bg-remove-info p{margin:0;color:var(--muted);font-size:13px}.bg-remove-info .editor-field{max-width:320px}.transparent-preview{background-color:#f5f5f5!important;background-image:linear-gradient(45deg,#d7d7d7 25%,transparent 25%),linear-gradient(-45deg,#d7d7d7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d7d7d7 75%),linear-gradient(-45deg,transparent 75%,#d7d7d7 75%)!important;background-size:20px 20px!important;background-position:0 0,0 10px,10px -10px,-10px 0!important}.batch-summary,.batch-results{width:100%;padding:18px;text-align:left}.batch-summary p{color:var(--muted);margin:6px 0 0}.batch-results-head,.batch-result-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.batch-result-list{display:grid;gap:9px;margin-top:14px}.batch-result-row{padding:10px;border:1px solid var(--line);border-radius:10px;font-size:13px}.batch-result-row span{overflow-wrap:anywhere}.batch-result-row a{text-decoration:none;white-space:nowrap}</style>
+.bg-remove-info{grid-column:1/-1;display:grid;gap:10px}.bg-remove-info p{margin:0;color:var(--muted);font-size:13px}.bg-remove-info .editor-field{max-width:320px}.transparent-preview{background-color:#f5f5f5!important;background-image:linear-gradient(45deg,#d7d7d7 25%,transparent 25%),linear-gradient(-45deg,#d7d7d7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d7d7d7 75%),linear-gradient(-45deg,transparent 75%,#d7d7d7 75%)!important;background-size:20px 20px!important;background-position:0 0,0 10px,10px -10px,-10px 0!important}.batch-summary,.batch-results{width:100%;padding:18px;text-align:left}.batch-summary p{color:var(--muted);margin:6px 0 0}.batch-results-head,.batch-result-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.batch-result-list{display:grid;gap:9px;margin-top:14px}.batch-result-row{padding:10px;border:1px solid var(--line);border-radius:10px;font-size:13px}.batch-result-row span{overflow-wrap:anywhere}.batch-result-row a{text-decoration:none;white-space:nowrap}.batch-result-row{justify-content:flex-start}.batch-thumb{width:58px;height:58px;flex:0 0 58px;object-fit:cover;border-radius:8px;background:#222}.batch-result-info{display:grid;gap:2px;min-width:0;flex:1}.batch-result-info strong{overflow-wrap:anywhere}.batch-result-info span{font-size:11px;color:var(--muted)}.batch-result-row a{flex:0 0 auto}@media(max-width:560px){.batch-result-row{flex-wrap:wrap}.batch-result-info{min-width:calc(100% - 75px)}.batch-result-row a{margin-left:70px}}</style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6962290774123964" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -347,20 +347,8 @@ function startProcessingPopup(title){const m=document.getElementById('processing
 function updateProcessing(percent,status,stage){const p=Math.max(0,Math.min(100,Math.round(percent||0)));document.getElementById('processing-fill').style.width=p+'%';document.getElementById('processing-percent').textContent=p+'%';if(status)document.getElementById('processing-status').textContent=status;if(stage)document.getElementById('processing-stage').textContent=stage;}
 function showProcessingResultPreview(){
  const area=document.getElementById('processing-preview');if(!area||!resultBlob)return;
- area.classList.toggle('transparent-preview',activeTool==='Remover fundo'&&(document.getElementById('bg-output')?.value||'transparent')==='transparent');
- let url=resultUrl;
- const type=resultBlob.type||'';
- if(type.startsWith('video/'))url=videoResultUrl||url;
- else if(type.startsWith('audio/'))url=audioResultUrl||url;
- if(!url)url=URL.createObjectURL(resultBlob);
- if(type.startsWith('video/'))area.innerHTML='<video controls playsinline preload="metadata"></video>';
- else if(type.startsWith('audio/'))area.innerHTML='<audio controls preload="metadata"></audio>';
- else area.innerHTML='<img alt="Prévia do resultado" />';
- const media=area.firstElementChild;media.src=url;
- const note=document.getElementById('processing-result-note');
- if(note)note.textContent='Seu arquivo está pronto. Você pode conferir o resultado, editar novamente ou baixar.';
- document.getElementById('processing-progress-content').style.display='none';
- document.getElementById('processing-result-content').style.display='block';
+ if(batchImageResults.length>1){area.classList.remove('transparent-preview');renderBatchResults(area,batchImageResults);document.getElementById('processing-result-note').textContent='As '+batchImageResults.length+' imagens foram processadas. Baixe cada arquivo ou reúna tudo em um ZIP.';document.getElementById('processing-progress-content').style.display='none';document.getElementById('processing-result-content').style.display='block';return}
+ area.classList.toggle('transparent-preview',activeTool==='Remover fundo'&&(document.getElementById('bg-output')?.value||'transparent')==='transparent');let url=resultUrl;const type=resultBlob.type||'';if(type.startsWith('video/'))url=videoResultUrl||url;else if(type.startsWith('audio/'))url=audioResultUrl||url;if(!url)url=URL.createObjectURL(resultBlob);if(type.startsWith('video/'))area.innerHTML='<video controls playsinline preload="metadata"></video>';else if(type.startsWith('audio/'))area.innerHTML='<audio controls preload="metadata"></audio>';else area.innerHTML='<img alt="Prévia do resultado" />';area.firstElementChild.src=url;const note=document.getElementById('processing-result-note');if(note)note.textContent='Seu arquivo está pronto. Você pode conferir o resultado, editar novamente ou baixar.';document.getElementById('processing-progress-content').style.display='none';document.getElementById('processing-result-content').style.display='block';
 }
 function finishProcessing(){updateProcessing(100,'Processamento concluído!','Concluído');const m=document.getElementById('processing-modal');m.dataset.done='1';m.dataset.failed='0';showProcessingResultPreview();updateProcessingAccess();}
 
@@ -384,6 +372,7 @@ function requestDownload(){
   openAuth();
 }
 function downloadProcessedFile(){
+ if(batchImageResults.length>1){downloadBatchZip();return}
  if(!resultBlob)return;
  const isAudio=activeTool && ['Cortar áudio','Converter áudio','Ajustar volume','Alterar velocidade','Juntar áudios'].includes(activeTool);
  const isVideo=activeTool && ['Cortar vídeo','Comprimir vídeo','Converter vídeo','Extrair áudio','Redimensionar vídeo'].includes(activeTool);
@@ -573,7 +562,7 @@ document.getElementById('file').addEventListener('change',async e=>{
  const file=files[0];
  if(files.some(f=>!f.type.startsWith('image/'))){alert('Selecione arquivos de imagem válidos.');return}
  const supportsBatch=['Comprimir imagem','Redimensionar imagem','Converter imagem'].includes(activeTool);batchImageFiles=supportsBatch?files:[];batchImageResults=[];
- if(supportsBatch&&files.length>1){document.getElementById('upload-title').textContent=files.length+' imagens selecionadas';document.getElementById('process-btn').disabled=false;setEditorStage(true);document.querySelector('#image-controls .preview-wrap').innerHTML='<div class="batch-summary"><strong>'+files.length+' imagens prontas para processar</strong><p>Os mesmos ajustes serão aplicados a todos os arquivos.</p></div>';return}
+ if(supportsBatch&&files.length>1){document.getElementById('upload-title').textContent=files.length+' imagens selecionadas';document.getElementById('process-btn').disabled=false;setEditorStage(true);const box=document.querySelector('#image-controls .preview-wrap');box.innerHTML='<div class="batch-summary"><strong>'+files.length+' imagens selecionadas</strong><p>Carregando resolução e tamanho dos arquivos…</p><div class="batch-result-list" id="batch-source-list"></div></div>';const list=box.querySelector('#batch-source-list');for(const f of files){const u=URL.createObjectURL(f);try{const im=await new Promise((resolve,reject)=>{const x=new Image();x.onload=()=>resolve(x);x.onerror=reject;x.src=u});const row=document.createElement('div');row.className='batch-result-row';row.innerHTML='<img class="batch-thumb" src="'+u+'"><div class="batch-result-info"><strong>'+escapeBatchText(f.name)+'</strong><span>Original: '+im.naturalWidth+' × '+im.naturalHeight+' px · '+formatBytes(f.size)+'</span></div>';list.appendChild(row)}catch(err){console.warn(err)}finally{URL.revokeObjectURL(u)}}return}
  sourceFile=file;if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=URL.createObjectURL(file);
  const img=new Image();
  img.onload=()=>{
@@ -682,24 +671,19 @@ async function processBackgroundRemoval(){
 function stopEditorMediaPlayback(){
  document.querySelectorAll('audio, video').forEach(media=>{try{media.pause()}catch(e){}});
 }
+function escapeBatchText(value){return String(value||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function renderBatchResults(container,results){
+ if(!container)return;
+ container.innerHTML='<div class="batch-results"><div class="batch-results-head"><strong>'+results.length+' imagens prontas</strong><button type="button" class="primary batch-zip-btn">Baixar tudo (.ZIP)</button></div><div class="batch-result-list">'+results.map(r=>'<div class="batch-result-row"><img class="batch-thumb" src="'+r.url+'" alt="Prévia de '+escapeBatchText(r.original)+'"><div class="batch-result-info"><strong>'+escapeBatchText(r.original)+'</strong><span>Original: '+r.originalWidth+' × '+r.originalHeight+' px · '+formatBytes(r.originalSize)+'</span><span>Resultado: '+r.width+' × '+r.height+' px · '+formatBytes(r.blob.size)+'</span></div><a class="secondary" href="'+r.url+'" download="'+escapeBatchText(r.name)+'">Baixar</a></div>').join('')+'</div></div>';
+ container.querySelector('.batch-zip-btn').onclick=downloadBatchZip;
+}
+async function downloadBatchZip(){if(!batchImageResults.length)return;try{const {default:JSZip}=await import('https://esm.sh/jszip@3.10.1');const zip=new JSZip();batchImageResults.forEach(r=>zip.file(r.name,r.blob));const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='editq-imagens-processadas.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(error){console.error(error);alert('Não foi possível criar o ZIP. Você ainda pode baixar cada imagem individualmente pela lista.')}}
 async function processImageBatch(){
- const files=[...batchImageFiles];if(!files.length)return;
- const btn=document.getElementById('process-btn');btn.disabled=true;btn.textContent='Processando lote…';startProcessingPopup(activeTool);updateProcessing(2,'Preparando as imagens…','Lote');
- const results=[];
- try{
-  for(let i=0;i<files.length;i++){
-   const file=files[i],url=URL.createObjectURL(file);
-   try{
-    const img=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Não foi possível abrir '+file.name));im.src=url});
-    let w=img.naturalWidth,h=img.naturalHeight;
-    if(activeTool==='Redimensionar imagem'){const tw=Math.max(1,Number(document.getElementById('width')?.value)||w),th=Math.max(1,Number(document.getElementById('height')?.value)||h);if(document.getElementById('keep-ratio')?.checked){const ratio=w/h;if(tw/w<th/h)h=Math.round(tw/ratio);else w=Math.round(th*ratio)}else{w=tw;h=th}}
-    const format=document.getElementById('format')?.value||(activeTool==='Comprimir imagem'?'image/jpeg':'image/png'),quality=Number(document.getElementById('quality')?.value||85)/100;
-    const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');if(format==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h)}ctx.drawImage(img,0,0,w,h);
-    const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Falha ao exportar '+file.name)),format,quality));const ext=format==='image/jpeg'?'jpg':format==='image/webp'?'webp':'png';results.push({name:file.name.replace(/\\.[^.]+$/,'')+'-editq.'+ext,blob,url:URL.createObjectURL(blob),original:file.name});
-   }finally{URL.revokeObjectURL(url)}
-   updateProcessing(Math.round((i+1)/files.length*95),'Processando '+(i+1)+' de '+files.length+' imagens…','Lote');
-  }
-  batchImageResults=results;resultBlob=results[0].blob;const wrap=document.querySelector('#image-controls .preview-wrap');wrap.innerHTML='<div class="batch-results"><div class="batch-results-head"><strong>'+results.length+' arquivos prontos</strong><button type="button" class="secondary" id="batch-download-all">Baixar todos</button></div><div class="batch-result-list">'+results.map(r=>'<div class="batch-result-row"><span>'+r.original.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+'</span><a class="secondary" href="'+r.url+'" download="'+r.name+'">Baixar</a></div>').join('')+'</div></div>';document.getElementById('batch-download-all').onclick=()=>results.forEach((r,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=r.url;a.download=r.name;a.click()},i*400));document.getElementById('download-btn').disabled=true;recordHistory(activeTool,files.length+' imagens','Lote processado',results.length+' arquivos');finishProcessing();
+ const files=[...batchImageFiles];if(!files.length)return;const btn=document.getElementById('process-btn');btn.disabled=true;btn.textContent='Processando lote…';startProcessingPopup(activeTool);updateProcessing(2,'Preparando as imagens…','Lote');const results=[];
+ try{for(let i=0;i<files.length;i++){const file=files[i],url=URL.createObjectURL(file);try{const img=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Não foi possível abrir '+file.name));im.src=url});const originalWidth=img.naturalWidth,originalHeight=img.naturalHeight;let w=originalWidth,h=originalHeight;
+ if(activeTool==='Redimensionar imagem'){const tw=Math.max(1,Number(document.getElementById('width')?.value)||w),th=Math.max(1,Number(document.getElementById('height')?.value)||h);if(document.getElementById('keep-ratio')?.checked){const ratio=w/h;if(tw/w<th/h)h=Math.round(tw/ratio);else w=Math.round(th*ratio)}else{w=tw;h=th}}
+ const format=document.getElementById('format')?.value||(activeTool==='Comprimir imagem'?'image/jpeg':'image/png'),quality=Number(document.getElementById('quality')?.value||85)/100,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');if(format==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h)}ctx.drawImage(img,0,0,w,h);const blob=await new Promise((resolve,reject)=>canvas.toBlob(v=>v?resolve(v):reject(new Error('Falha ao exportar '+file.name)),format,quality)),ext=format==='image/jpeg'?'jpg':format==='image/webp'?'webp':'png';results.push({name:file.name.replace(/\.[^.]+$/,'')+'-editq.'+ext,blob,url:URL.createObjectURL(blob),original:file.name,originalWidth,originalHeight,originalSize:file.size,width:w,height:h})}finally{URL.revokeObjectURL(url)}updateProcessing(Math.round((i+1)/files.length*95),'Processando '+(i+1)+' de '+files.length+' imagens…','Lote')}
+ batchImageResults=results;resultBlob=results[0].blob;resultUrl=results[0].url;renderBatchResults(document.querySelector('#image-controls .preview-wrap'),results);document.getElementById('download-btn').disabled=false;document.getElementById('download-btn').style.display='none';recordHistory(activeTool,files.length+' imagens','Lote processado',results.length+' arquivos');finishProcessing()
  }catch(err){console.error(err);failProcessing(err)}finally{btn.disabled=false;btn.textContent='Processar imagens'}
 }
 function processImage(){
