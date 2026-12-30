@@ -48,7 +48,7 @@ if (validConfig) {
         await createUserWithEmailAndPassword(auth, email, password);
       } catch (e) { setStatus("Não foi possível criar a conta: " + e.message); }
     });
-    onAuthStateChanged(auth, (user) => {
+    onAuthStateChanged(auth, async (user) => {
       const wasSignedOut = !currentUser;
       currentUser = user;
       window.EditQAuth.currentUser = user;
