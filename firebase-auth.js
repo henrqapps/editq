@@ -4,7 +4,7 @@ import {
   signInWithEmailAndPassword, onAuthStateChanged, signOut
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { getFirestore, collection, doc, setDoc, getDocs, query, orderBy, limit, deleteDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, query, orderBy, limit, deleteDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const statusEl = () => document.getElementById("auth-status");
 const setStatus = (message) => { if (statusEl()) statusEl().textContent = message; };
@@ -30,12 +30,15 @@ async function loadCloudHistory() {
 async function migrateLocalHistory(uid) {
   if (!db || !uid) return;
   const key = "editq-history-" + uid;
+  const marker = doc(db, "users", uid, "metadata", "historyMigration");
+  if ((await getDoc(marker)).exists()) return;
   let items = [];
   try { items = JSON.parse(localStorage.getItem(key) || "[]"); } catch {}
   for (let i=0;i<items.slice(0,50).length;i++) {
     const item=items[i], stamp=Date.parse(item.date)||Date.now();
     await setDoc(doc(historyCollection(uid), "legacy-"+stamp+"-"+i), { ...item, createdAt:stamp });
   }
+  await setDoc(marker, { completed: true, migratedAt: Date.now() });
 }
 async function clearCloudHistory() {
   if (!db || !currentUser) return;
