@@ -94,6 +94,24 @@ main{margin-left:250px;width:calc(100% - 250px);padding:26px 42px 60px;max-width
 .editor-actions{display:flex;gap:9px;margin-top:14px;flex-wrap:wrap}
 .editor-actions button{flex:1;min-width:130px}
 .result-meta{font-size:12px;color:#788096;margin-top:9px}
+/* Single-column, premium file-selection layout */
+#modal .image-editor{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:16px;align-items:start}
+#modal .image-editor>div{min-width:0;width:100%}
+#modal .preview-wrap{padding:18px;border:1px solid #353535;border-radius:16px;background:linear-gradient(145deg,#191919,#101010);min-height:150px;display:grid;place-items:center;overflow:hidden}
+#modal .preview-wrap img{max-width:100%;max-height:300px;object-fit:contain;border-radius:9px}
+#modal .result-meta{margin-top:12px}
+#modal .result-meta .processing-file-card{padding:19px 20px;border:1px solid #49420b;border-radius:15px;background:linear-gradient(145deg,#201f14 0%,#14140f 100%);box-shadow:inset 0 1px #ffffff0b;color:#f7f5e8}
+#modal .result-meta .processing-file-card-head{color:#ffe500;font-size:10px;letter-spacing:.13em;margin-bottom:14px}
+#modal .result-meta .processing-file-card-head span:last-child{background:#ffe50018;color:#ffe500;border:1px solid #ffe50035;border-radius:7px;padding:5px 9px}
+#modal .result-meta .processing-file-name{font-size:14px;line-height:1.45;color:#fff;margin-bottom:16px;padding-bottom:13px;border-bottom:1px solid #ffffff16}
+#modal .result-meta .processing-file-grid{display:flex;flex-direction:column;gap:0}
+#modal .result-meta .processing-file-stat{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid #ffffff10}
+#modal .result-meta .processing-file-stat:last-child{border-bottom:0;padding-bottom:0}
+#modal .result-meta .processing-file-stat small{font-size:10px;letter-spacing:.08em;color:#a5a18b;margin:0}
+#modal .result-meta .processing-file-stat strong{font-size:12px;text-align:right;color:#f8f6e8}
+#modal .result-meta .processing-file-stat strong:empty{display:none}
+#modal .result-meta .processing-file-card-head span:first-child{color:#ffe500}
+@media(max-width:600px){#modal .image-editor{grid-template-columns:minmax(0,1fr)!important;gap:12px}#modal .preview-wrap{padding:12px}#modal .result-meta .processing-file-card{padding:16px}}
 .secondary{background:#f2f0ff;color:#6752d8;border:1px solid #e5e0ff;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer}
 @media(max-width:600px){.image-editor{grid-template-columns:1fr}}
 @media(max-width:600px){#account-page .quick{grid-template-columns:1fr!important}.profile-row{flex-wrap:wrap}}
