@@ -46,7 +46,7 @@ main{margin-left:250px;width:calc(100% - 250px);padding:26px 42px 60px;max-width
 .processing-preview img,.processing-preview video{max-width:100%;max-height:280px;object-fit:contain;border-radius:8px}
 .processing-preview audio{width:min(100%,480px)}
 .processing-result-note{font-size:13px;line-height:1.5;margin:8px 0 16px!important;color:#667085!important}
-.processing-file-compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.result-meta .processing-file-card{width:100%;text-align:left}.result-meta .processing-file-card-head{margin-bottom:8px}.result-meta .processing-file-grid{gap:7px}.processing-file-compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
 .processing-file-card{min-width:0;padding:15px;border:1px solid #e8eaf1;border-radius:14px;background:#fff}
 .processing-file-card.output{border-color:#d8d2ff;background:linear-gradient(145deg,#fff,#f8f6ff)}
 .processing-file-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;color:#7a8092;font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
@@ -560,6 +560,7 @@ document.getElementById('file').addEventListener('change',async e=>{
    e.target.value='';return;
   }
   audioFiles=files;
+  captureProcessingInput(files[0]);
   try{
    if(activeTool==='Converter áudio'){
     decodedAudio=[];
@@ -573,7 +574,7 @@ document.getElementById('file').addEventListener('change',async e=>{
    const Ctx=window.AudioContext||window.webkitAudioContext;
    audioContext=audioContext||new Ctx();decodedAudio=[];
    for(const f of files)decodedAudio.push(await audioContext.decodeAudioData(await f.arrayBuffer()));
-   const first=decodedAudio[0];document.getElementById('process-btn').disabled=false;setEditorStage(true);
+   const first=decodedAudio[0];captureProcessingInput(files[0],{duration:formatTrimTime(first.duration)});document.getElementById('process-btn').disabled=false;setEditorStage(true);
    if(activeTool==='Cortar áudio'){setTrimDuration('audio',first.duration);if(audioSourceUrl)URL.revokeObjectURL(audioSourceUrl);audioSourceUrl=URL.createObjectURL(files[0]);const player=document.getElementById('audio-source-preview');player.src=audioSourceUrl;}
    document.getElementById('audio-meta').textContent=`${files.length} arquivo(s) · ${formatTrimTime(first.duration)} · ${first.numberOfChannels} canal(is) · ${first.sampleRate} Hz`;
   }catch(err){console.error(err);alert('Não foi possível ler este áudio. Tente WAV, MP3 ou outro formato compatível com seu navegador.')}
@@ -585,6 +586,7 @@ document.getElementById('file').addEventListener('change',async e=>{
   const url=URL.createObjectURL(file);
   videoElement=document.createElement('video');videoElement.preload='metadata';videoElement.muted=false;
   videoElement.onloadedmetadata=()=>{
+   captureProcessingInput(file,{resolution:videoElement.videoWidth+' × '+videoElement.videoHeight+' px',duration:formatTrimTime(videoElement.duration)});
    document.getElementById('process-btn').disabled=false;setEditorStage(true);
    const v=document.getElementById('video-preview');if(activeTool==='Cortar vídeo'){v.style.display='none';}else{v.src=url;v.style.display='block';}
    if(activeTool==='Cortar vídeo'){setupVideoTimeline();setTrimDuration('video',videoElement.duration);createVideoFilmstrip();}
@@ -599,10 +601,10 @@ document.getElementById('file').addEventListener('change',async e=>{
  if(files.some(f=>!f.type.startsWith('image/'))){alert('Selecione arquivos de imagem válidos.');return}
  const supportsBatch=['Comprimir imagem','Converter imagem'].includes(activeTool);batchImageFiles=supportsBatch?files:[];batchImageResults=[];
  if(supportsBatch&&files.length>1){document.getElementById('upload-title').textContent=files.length+' imagens selecionadas';document.getElementById('process-btn').disabled=false;setEditorStage(true);const box=document.querySelector('#image-controls .preview-wrap');box.classList.add('batch-scroll');box.innerHTML='<div class="batch-summary"><strong>'+files.length+' imagens selecionadas</strong><p>Carregando resolução e tamanho dos arquivos…</p><div class="batch-result-list" id="batch-source-list"></div></div>';const list=box.querySelector('#batch-source-list');for(const f of files){const u=URL.createObjectURL(f);try{const im=await new Promise((resolve,reject)=>{const x=new Image();x.onload=()=>resolve(x);x.onerror=reject;x.src=u});if(f===files[0]&&activeTool==='Redimensionar imagem'){const widthField=document.getElementById('width'),heightField=document.getElementById('height');if(widthField)widthField.value=im.naturalWidth;if(heightField)heightField.value=im.naturalHeight}const row=document.createElement('div');row.className='batch-result-row';row.innerHTML='<img class="batch-thumb" src="'+u+'"><div class="batch-result-info"><strong>'+escapeBatchText(f.name)+'</strong><span>Original: '+im.naturalWidth+' × '+im.naturalHeight+' px · '+formatBytes(f.size)+'</span></div>';list.appendChild(row)}catch(err){console.warn(err)}finally{URL.revokeObjectURL(u)}}return}
- sourceFile=file;if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=URL.createObjectURL(file);
+ sourceFile=file;captureProcessingInput(file);if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=URL.createObjectURL(file);
  const img=new Image();
  img.onload=()=>{
-  sourceImage=img;const w=document.getElementById('width'),h=document.getElementById('height');
+  sourceImage=img;captureProcessingInput(file,{resolution:img.naturalWidth+' × '+img.naturalHeight+' px'});const w=document.getElementById('width'),h=document.getElementById('height');
   if(w)w.value=img.naturalWidth;if(h)h.value=img.naturalHeight;
   if(activeTool==='Redimensionar imagem')bindResizeAspectRatio();
   const cw=document.getElementById('crop-w'),ch=document.getElementById('crop-h');
@@ -620,7 +622,7 @@ document.getElementById('file').addEventListener('change',async e=>{
    previewWrap.innerHTML='<img id="image-preview" alt="Prévia do resultado" style="display:none"><span id="preview-empty" class="notice">A prévia aparecerá aqui.</span><div class="result-meta" id="result-meta"></div>';
    document.getElementById('image-preview').src=sourceUrl;document.getElementById('image-preview').style.display='block';
    document.getElementById('preview-empty').style.display='none';
-   document.getElementById('result-meta').textContent=`Original: ${img.naturalWidth} × ${img.naturalHeight}px · ${formatBytes(file.size)}`;
+   document.getElementById('result-meta').innerHTML=processingFileCard('input',processingInputDetails);
   }
  };
  img.onerror=()=>alert('Não foi possível abrir esta imagem.');img.src=sourceUrl;
