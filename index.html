@@ -675,7 +675,7 @@ function escapeBatchText(value){return String(value||'').replace(/[&<>"]/g,c=>({
 function renderBatchResults(container,results){
  if(!container)return;
  container.innerHTML='<div class="batch-results"><div class="batch-results-head"><strong>'+results.length+' imagens prontas</strong><button type="button" class="primary batch-zip-btn">Baixar tudo (.ZIP)</button></div><div class="batch-result-list">'+results.map(r=>'<div class="batch-result-row"><img class="batch-thumb" src="'+r.url+'" alt="Prévia de '+escapeBatchText(r.original)+'"><div class="batch-result-info"><strong>'+escapeBatchText(r.original)+'</strong><span>Original: '+r.originalWidth+' × '+r.originalHeight+' px · '+formatBytes(r.originalSize)+'</span><span>Resultado: '+r.width+' × '+r.height+' px · '+formatBytes(r.blob.size)+'</span></div><a class="secondary" href="'+r.url+'" download="'+escapeBatchText(r.name)+'">Baixar</a></div>').join('')+'</div></div>';
- container.querySelector('.batch-zip-btn').onclick=downloadBatchZip;
+ container.querySelector('.batch-zip-btn').onclick=requestDownload;
 }
 async function downloadBatchZip(){if(!batchImageResults.length)return;try{const {default:JSZip}=await import('https://esm.sh/jszip@3.10.1');const zip=new JSZip();batchImageResults.forEach(r=>zip.file(r.name,r.blob));const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='editq-imagens-processadas.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(error){console.error(error);alert('Não foi possível criar o ZIP. Você ainda pode baixar cada imagem individualmente pela lista.')}}
 async function processImageBatch(){
@@ -738,7 +738,7 @@ function processImage(){
   preview.src=resultUrl;preview.style.display='block';
   const emptyPreview=document.getElementById('preview-empty');if(emptyPreview)emptyPreview.style.display='none';
   const resultMeta=document.getElementById('result-meta')||document.getElementById('crop-result-meta');
-  if(resultMeta)resultMeta.textContent='Resultado: '+outW+' × '+outH+'px · '+formatBytes(blob.size)+' · '+(blob.size<sourceFile.size?'redução de '+Math.round((1-blob.size/sourceFile.size)*100)+'%':'arquivo '+Math.round((blob.size/sourceFile.size-1)*100)+'% maior');
+  if(resultMeta)resultMeta.textContent='Original: '+sourceImage.naturalWidth+' × '+sourceImage.naturalHeight+' px · '+formatBytes(sourceFile.size)+' → Resultado: '+outW+' × '+outH+' px · '+formatBytes(blob.size)+' · '+(blob.size<sourceFile.size?'redução de '+Math.round((1-blob.size/sourceFile.size)*100)+'%':'arquivo '+Math.round((blob.size/sourceFile.size-1)*100)+'% maior');
   document.getElementById('download-btn').disabled=false;
   recordHistory(activeTool,sourceFile?.name,'Imagem processada',formatBytes(blob.size));
   finishProcessing();
