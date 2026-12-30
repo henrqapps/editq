@@ -497,6 +497,7 @@ function bindResizeAspectRatio(){
  lock.addEventListener('change',()=>{if(lock.checked)sync('width')});
 }
 function resetEditor(){
+ batchImageFiles=[];batchImageResults.forEach(r=>{if(r.url)URL.revokeObjectURL(r.url)});batchImageResults=[];
  sourceImage=null;sourceFile=null;resultBlob=null;
  if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;
  if(resultUrl)URL.revokeObjectURL(resultUrl);resultUrl=null;
