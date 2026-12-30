@@ -334,6 +334,35 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   #tool-fields.resize-fields>.editor-field select{height:42px;padding:8px 6px;font-size:12px}
 }
 
+
+/* Diferenciação clara entre arquivo original e novo arquivo */
+#processing-result-content .processing-file-card.original{
+ flex:0 1 205px;padding:9px 11px;border:1px solid #302f27;
+ background:linear-gradient(145deg,#151512,#11110f);
+ opacity:.72;box-shadow:none;
+}
+#processing-result-content .processing-file-card.original .processing-file-card-head{
+ margin:0 0 7px;color:#898675;font-size:9px;font-weight:750;letter-spacing:.1em;
+}
+#processing-result-content .processing-file-card.original .processing-file-grid{gap:6px 12px}
+#processing-result-content .processing-file-card.original .processing-file-stat small{color:#858170}
+#processing-result-content .processing-file-card.original .processing-file-stat strong{color:#c4c0ad;font-size:10px}
+#processing-result-content .processing-file-card.output{
+ flex:1 1 260px;padding:12px 14px;border:1px solid #756500;
+ background:linear-gradient(145deg,#25220e,#18170c);
+ box-shadow:inset 0 1px #fff1,0 5px 18px #ffd6000b;
+}
+#processing-result-content .processing-file-card.output .processing-file-card-head{
+ margin:0 0 8px;color:#ffe34a;font-size:10px;font-weight:850;letter-spacing:.11em;
+}
+#processing-result-content .processing-file-card.output .processing-file-grid{gap:7px 17px}
+#processing-result-content .processing-file-card.output .processing-file-stat small{color:#c5b96b}
+#processing-result-content .processing-file-card.output .processing-file-stat strong{color:#fff6c8;font-size:12px}
+@media(max-width:560px){
+ #processing-result-content .processing-file-card.original{flex-basis:auto}
+ #processing-result-content .processing-file-card.output{flex-basis:auto}
+}
+
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6962290774123964" crossorigin="anonymous"></script>
 </head>
@@ -518,7 +547,7 @@ function retryProcessing(){closeProcessingPopup();processImage();}
 function failProcessing(err){const pm=document.getElementById('processing-modal');pm.dataset.done='0';pm.dataset.failed='1';document.getElementById('processing-progress-content').style.display='block';document.getElementById('processing-result-content').style.display='none';document.getElementById('processing-status').textContent='Não foi possível concluir o processamento.';document.getElementById('processing-detail').textContent=err?.message||'Verifique o arquivo e tente novamente.';document.getElementById('processing-stage').textContent='Não concluído';updateProcessingAccess();}
 function fileExtension(name,type){const ext=(String(name||'').match(/\.([^.]+)$/)||[])[1];return (ext||String(type||'').split('/')[1]||'—').toUpperCase().replace('JPEG','JPG')}
 function processingStat(label,value){return '<div class="processing-file-stat"><small>'+label+'</small><strong>'+safeText(value||'—')+'</strong></div>'}
-function processingFileCard(kind,info){if(!info)return '';const output=kind==='output',isImage=activeTool.includes('imagem')||activeTool==='Remover fundo',isAudio=activeTool.includes('áudio')||activeTool==='Extrair áudio';const stats=[processingStat('FORMATO',info.extension),processingStat('TAMANHO',info.size)];if(!isAudio&&info.resolution&&info.resolution!=='—')stats.push(processingStat('RESOLUÇÃO',info.resolution));if(!isImage&&!isAudio&&info.duration&&info.duration!=='—')stats.push(processingStat('DURAÇÃO',info.duration));return '<article class="processing-file-card '+(output?'output':'')+'"><div class="processing-file-grid">'+stats.join('')+'</div></article>'}
+function processingFileCard(kind,info){if(!info)return '';const output=kind==='output',isImage=activeTool.includes('imagem')||activeTool==='Remover fundo',isAudio=activeTool.includes('áudio')||activeTool==='Extrair áudio';const stats=[processingStat('FORMATO',info.extension),processingStat('TAMANHO',info.size)];if(!isAudio&&info.resolution&&info.resolution!=='—')stats.push(processingStat('RESOLUÇÃO',info.resolution));if(!isImage&&!isAudio&&info.duration&&info.duration!=='—')stats.push(processingStat('DURAÇÃO',info.duration));return '<article class="processing-file-card '+(output?'output':'original')+'"><div class="processing-file-card-head"><span>'+(output?'NOVO ARQUIVO':'ARQUIVO ORIGINAL')+'</span></div><div class="processing-file-grid">'+stats.join('')+'</div></article>'}
 function captureProcessingInput(file,extra={}){processingInputDetails={name:file?.name||'Arquivo',extension:fileExtension(file?.name,file?.type),size:formatBytes(file?.size||0),resolution:extra.resolution||'—',duration:extra.duration||'—'};}
 async function getProcessingOutputDetails(){const blob=resultBlob;if(!blob)return null;const type=blob.type||'';let name='editq-resultado.'+(type.includes('png')?'png':type.includes('webp')?'webp':type.includes('jpeg')?'jpg':type.includes('mp4')?'mp4':type.includes('mpeg')?'mp3':type.includes('wav')?'wav':type.split('/')[1]||'bin');let resolution='—',duration='—';if(type.startsWith('image/')){try{const bitmap=await createImageBitmap(blob);resolution=bitmap.width+' × '+bitmap.height+' px';bitmap.close()}catch{if(sourceImage)resolution=sourceImage.naturalWidth+' × '+sourceImage.naturalHeight+' px'}}else if(type.startsWith('video/')){try{const url=URL.createObjectURL(blob),v=document.createElement('video');v.preload='metadata';await new Promise((resolve,reject)=>{v.onloadedmetadata=resolve;v.onerror=reject;v.src=url});resolution=v.videoWidth+' × '+v.videoHeight+' px';duration=formatTrimTime(v.duration);URL.revokeObjectURL(url)}catch{if(videoElement){resolution=videoElement.videoWidth+' × '+videoElement.videoHeight+' px';duration=formatTrimTime(videoElement.duration)}}}else if(type.startsWith('audio/')){if(decodedAudio[0])duration=formatTrimTime(decodedAudio[0].duration)}return {name,extension:fileExtension(name,type),size:formatBytes(blob.size),resolution,duration}}
 function processingSuccessMessage(){const messages={'Comprimir imagem':'Imagem comprimida!','Redimensionar imagem':'Imagem redimensionada!','Converter imagem':'Imagem convertida!','Cortar imagem':'Imagem recortada!','Remover fundo':'Fundo removido!','Cortar vídeo':'Vídeo cortado!','Comprimir vídeo':'Vídeo comprimido!','Converter vídeo':'Vídeo convertido!','Extrair áudio':'Áudio extraído!','Redimensionar vídeo':'Vídeo redimensionado!','Cortar áudio':'Áudio cortado!','Converter áudio':'Áudio convertido!','Ajustar volume':'Volume ajustado!','Juntar áudios':'Áudios unidos!','Alterar velocidade':'Velocidade ajustada!'};return messages[activeTool]||'Arquivo processado!'}
