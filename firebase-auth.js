@@ -4,6 +4,7 @@ import {
   signInWithEmailAndPassword, onAuthStateChanged, signOut
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { firebaseConfig } from "./firebase-config.js";
+import { getFirestore, collection, doc, setDoc, getDocs, query, orderBy, limit, deleteDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const statusEl = () => document.getElementById("auth-status");
 const setStatus = (message) => { if (statusEl()) statusEl().textContent = message; };
@@ -11,8 +12,37 @@ const validConfig = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("
   && firebaseConfig.projectId && !firebaseConfig.projectId.startsWith("SEU_");
 
 let auth = null;
+let db = null;
 let currentUser = null;
 window.EditQAuth = { currentUser: null, signOut: async () => { if (auth) await signOut(auth); } };
+const historyCollection = uid => collection(db, "users", uid, "history");
+async function saveCloudHistory(item) {
+  if (!db || !currentUser) return false;
+  const id = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+  await setDoc(doc(historyCollection(currentUser.uid), id), { ...item, createdAt: Date.now() });
+  return true;
+}
+async function loadCloudHistory() {
+  if (!db || !currentUser) return null;
+  const snap = await getDocs(query(historyCollection(currentUser.uid), orderBy("createdAt", "desc"), limit(50)));
+  return snap.docs.map(d => d.data()).map(x => ({ tool:x.tool||"", input:x.input||"", output:x.output||"", size:x.size||"", date:x.date||new Date(x.createdAt||Date.now()).toISOString() }));
+}
+async function migrateLocalHistory(uid) {
+  if (!db || !uid) return;
+  const key = "editq-history-" + uid;
+  let items = [];
+  try { items = JSON.parse(localStorage.getItem(key) || "[]"); } catch {}
+  for (let i=0;i<items.slice(0,50).length;i++) {
+    const item=items[i], stamp=Date.parse(item.date)||Date.now();
+    await setDoc(doc(historyCollection(uid), "legacy-"+stamp+"-"+i), { ...item, createdAt:stamp });
+  }
+}
+async function clearCloudHistory() {
+  if (!db || !currentUser) return;
+  const snap = await getDocs(query(historyCollection(currentUser.uid), limit(100)));
+  await Promise.all(snap.docs.map(d => deleteDoc(d.ref)));
+}
+window.EditQHistory = { save: saveCloudHistory, load: loadCloudHistory, migrate: migrateLocalHistory, clear: clearCloudHistory };
 
 function downloadAfterLogin() {
   window.closeAuth?.();
@@ -28,6 +58,7 @@ if (validConfig) {
   try {
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
+    db = getFirestore(app);
     const google = new GoogleAuthProvider();
 
     document.getElementById("google-login")?.addEventListener("click", async () => {
@@ -52,7 +83,10 @@ if (validConfig) {
       const wasSignedOut = !currentUser;
       currentUser = user;
       window.EditQAuth.currentUser = user;
-      if (user) window.migrateGuestHistory?.(user.uid);
+      if (user) {
+        try { window.migrateGuestHistory?.(user.uid); await migrateLocalHistory(user.uid); }
+        catch (error) { console.warn("Não foi possível sincronizar o histórico com a nuvem.", error); }
+      }
       window.renderAccount?.();
       window.updateProcessingAccess?.();
       if (user) {
