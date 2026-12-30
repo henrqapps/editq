@@ -363,6 +363,45 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  #processing-result-content .processing-file-card.output{flex-basis:auto}
 }
 
+
+/* Corrige a composição do banner principal: texto à esquerda e arte à direita */
+#overview-highlights .hero{
+ display:flex!important;
+ flex-direction:row!important;
+ align-items:center!important;
+ justify-content:space-between!important;
+ gap:clamp(24px,5vw,72px);
+ min-height:300px;
+}
+#overview-highlights .hero-copy{
+ flex:1 1 auto;
+ min-width:0;
+ max-width:650px;
+}
+#overview-highlights .hero-art{
+ display:grid!important;
+ flex:0 0 210px;
+ width:210px;
+ height:180px;
+ margin:0 24px 0 auto;
+ align-self:center;
+ place-items:center;
+}
+#overview-highlights .art-card{
+ position:relative;
+ flex:0 0 150px;
+}
+@media(max-width:760px){
+ #overview-highlights .hero{
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  gap:18px;
+ }
+ #overview-highlights .hero-art{
+  display:none!important;
+ }
+}
+
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6962290774123964" crossorigin="anonymous"></script>
 </head>
