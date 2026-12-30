@@ -279,6 +279,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #processing-result-content .processing-file-stat strong{color:#f6f2dc}
 #processing-result-content .processing-result-note{color:#aaa995!important;font-size:12px;line-height:1.5;margin:8px 0 0!important}
 @media(max-width:560px){#processing-result-content .processing-result-top{align-items:stretch;flex-direction:column}#processing-result-content .processing-result-actions{margin:0;width:100%}#processing-result-content .processing-result-actions button{flex:1;padding:9px 10px}#processing-result-content .processing-file-compare{grid-template-columns:1fr 1fr;gap:7px}}
+/* Resize controls in a single horizontal row */
+#tool-fields.resize-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:12px;margin:0 0 12px}
+#tool-fields.resize-fields>.editor-field{min-width:0;gap:7px;color:#bdbdbd;font-size:12px;font-weight:650}
+#tool-fields.resize-fields>.editor-field input:not([type=checkbox]),#tool-fields.resize-fields>.editor-field select{box-sizing:border-box;min-width:0;width:100%;height:44px;padding:9px 12px;background:#202020;border:1px solid #484848;border-radius:10px;color:#f5f5f5;font-size:14px}
+#tool-fields.resize-fields>.editor-field[style*="grid-column"]{grid-column:1/-1;display:block;margin-top:0}
+#tool-fields.resize-fields>.editor-field[style*="grid-column"] span{display:flex;align-items:center;gap:8px}
+#tool-fields.resize-fields input[type=checkbox]{accent-color:#ffe500}
+@media(max-width:560px){#tool-fields.resize-fields{grid-template-columns:1fr 1fr;gap:9px}#tool-fields.resize-fields>.editor-field:last-child{grid-column:1/-1}}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6962290774123964" crossorigin="anonymous"></script>
 </head>
@@ -579,6 +587,7 @@ function openTool(name,kind){
 }
 function buildFields(name){
  const fields=document.getElementById('tool-fields');
+ fields.classList.toggle('resize-fields',name==='Redimensionar imagem');
  let content='';
  if(name==='Comprimir imagem'){
   content=`<label class="editor-field">Qualidade <input id="quality" type="range" min="10" max="100" value="78" oninput="document.getElementById('quality-value').textContent=this.value+'%'"><span id="quality-value">78%</span></label><label class="editor-field">Formato de saída<select id="format"><option value="image/jpeg">JPG</option><option value="image/webp">WEBP</option><option value="image/png">PNG</option></select></label>`;
