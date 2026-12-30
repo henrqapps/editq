@@ -166,7 +166,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 @media(max-width:760px){.language-switch{min-height:36px;padding:2px}.language-switch button{min-width:32px;height:30px;padding:0 7px}}
 
 .seo-content{margin-top:34px;padding:26px 28px;border:1px solid #39320b;border-left:3px solid #ffd600;border-radius:16px;background:linear-gradient(135deg,#111 0%,#171505 100%);color:#e9e9e9}.seo-content .seo-kicker{font-size:11px;font-weight:900;letter-spacing:1.5px;color:#ffe000}.seo-content h2{font-size:23px;line-height:1.25;margin:8px 0 10px;color:#fff}.seo-content>p,.seo-content li{color:#bdbdbd;font-size:14px}.seo-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}.seo-feature-grid article{padding:16px;border:1px solid #353535;border-radius:12px;background:#111}.seo-feature-grid h3,.seo-content>h3{font-size:15px;color:#ffe000;margin:0 0 7px}.seo-feature-grid p{font-size:13px;color:#bdbdbd;margin:0}.seo-content ul{padding-left:20px}.seo-content li{margin:7px 0}.seo-content a{color:#ffe000;font-weight:700}@media(max-width:760px){.seo-content{padding:20px}.seo-feature-grid{grid-template-columns:1fr}}
-.bg-remove-info{grid-column:1/-1;display:grid;gap:10px}.bg-remove-info p{margin:0;color:var(--muted);font-size:13px}.bg-remove-info .editor-field{max-width:320px}.transparent-preview{background-color:#f5f5f5!important;background-image:linear-gradient(45deg,#d7d7d7 25%,transparent 25%),linear-gradient(-45deg,#d7d7d7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d7d7d7 75%),linear-gradient(-45deg,transparent 75%,#d7d7d7 75%)!important;background-size:20px 20px!important;background-position:0 0,0 10px,10px -10px,-10px 0!important}</style>
+.bg-remove-info{grid-column:1/-1;display:grid;gap:10px}.bg-remove-info p{margin:0;color:var(--muted);font-size:13px}.bg-remove-info .editor-field{max-width:320px}.transparent-preview{background-color:#f5f5f5!important;background-image:linear-gradient(45deg,#d7d7d7 25%,transparent 25%),linear-gradient(-45deg,#d7d7d7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d7d7d7 75%),linear-gradient(-45deg,transparent 75%,#d7d7d7 75%)!important;background-size:20px 20px!important;background-position:0 0,0 10px,10px -10px,-10px 0!important}.batch-summary,.batch-results{width:100%;padding:18px;text-align:left}.batch-summary p{color:var(--muted);margin:6px 0 0}.batch-results-head,.batch-result-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.batch-result-list{display:grid;gap:9px;margin-top:14px}.batch-result-row{padding:10px;border:1px solid var(--line);border-radius:10px;font-size:13px}.batch-result-row span{overflow-wrap:anywhere}.batch-result-row a{text-decoration:none;white-space:nowrap}</style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6962290774123964" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -289,6 +289,7 @@ const data=[
 ['Alterar velocidade','audio','Acelere ou desacelere','◷','mint',false]
 ];
 let current='all', activeTool='Comprimir imagem', sourceImage=null, sourceUrl=null, resultBlob=null, resultUrl=null, sourceFile=null;
+let batchImageFiles=[],batchImageResults=[];
 let audioContext=null, decodedAudio=[], audioFiles=[], audioResultUrl=null, audioSourceUrl=null;
 let videoFile=null, videoElement=null, videoResultUrl=null, videoStream=null;
 function showWorkspace(){document.getElementById('workspace-content').style.display='block';document.getElementById('account-page').style.display='none';setFilter(current||'all',{navigate:false});}
@@ -451,7 +452,7 @@ function openTool(name,kind){
  document.getElementById('image-controls').dataset.active=String(isImage);
  document.getElementById('audio-controls').dataset.active=String(isAudio);
  document.getElementById('video-controls').dataset.active=String(isVideo);
- document.getElementById('file').multiple=(name==='Juntar áudios');
+ document.getElementById('file').multiple=(name==='Juntar áudios'||['Comprimir imagem','Redimensionar imagem','Converter imagem'].includes(name));
  document.getElementById('file').value='';
  document.getElementById('process-btn').textContent=isAudio?'Processar áudio':isVideo?'Processar vídeo':'Processar imagem';
  document.getElementById('download-btn').style.display='none';
@@ -569,7 +570,9 @@ document.getElementById('file').addEventListener('change',async e=>{
   videoElement.src=url;return;
  }
  const file=files[0];
- if(!file.type.startsWith('image/')){alert('Selecione um arquivo de imagem válido.');return}
+ if(files.some(f=>!f.type.startsWith('image/'))){alert('Selecione arquivos de imagem válidos.');return}
+ const supportsBatch=['Comprimir imagem','Redimensionar imagem','Converter imagem'].includes(activeTool);batchImageFiles=supportsBatch?files:[];batchImageResults=[];
+ if(supportsBatch&&files.length>1){document.getElementById('upload-title').textContent=files.length+' imagens selecionadas';document.getElementById('process-btn').disabled=false;setEditorStage(true);document.querySelector('#image-controls .preview-wrap').innerHTML='<div class="batch-summary"><strong>'+files.length+' imagens prontas para processar</strong><p>Os mesmos ajustes serão aplicados a todos os arquivos.</p></div>';return}
  sourceFile=file;if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=URL.createObjectURL(file);
  const img=new Image();
  img.onload=()=>{
@@ -678,8 +681,29 @@ async function processBackgroundRemoval(){
 function stopEditorMediaPlayback(){
  document.querySelectorAll('audio, video').forEach(media=>{try{media.pause()}catch(e){}});
 }
+async function processImageBatch(){
+ const files=[...batchImageFiles];if(!files.length)return;
+ const btn=document.getElementById('process-btn');btn.disabled=true;btn.textContent='Processando lote…';startProcessingPopup(activeTool);updateProcessing(2,'Preparando as imagens…','Lote');
+ const results=[];
+ try{
+  for(let i=0;i<files.length;i++){
+   const file=files[i],url=URL.createObjectURL(file);
+   try{
+    const img=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Não foi possível abrir '+file.name));im.src=url});
+    let w=img.naturalWidth,h=img.naturalHeight;
+    if(activeTool==='Redimensionar imagem'){const tw=Math.max(1,Number(document.getElementById('width')?.value)||w),th=Math.max(1,Number(document.getElementById('height')?.value)||h);if(document.getElementById('keep-ratio')?.checked){const ratio=w/h;if(tw/w<th/h)h=Math.round(tw/ratio);else w=Math.round(th*ratio)}else{w=tw;h=th}}
+    const format=document.getElementById('format')?.value||(activeTool==='Comprimir imagem'?'image/jpeg':'image/png'),quality=Number(document.getElementById('quality')?.value||85)/100;
+    const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');if(format==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h)}ctx.drawImage(img,0,0,w,h);
+    const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Falha ao exportar '+file.name)),format,quality));const ext=format==='image/jpeg'?'jpg':format==='image/webp'?'webp':'png';results.push({name:file.name.replace(/\\.[^.]+$/,'')+'-editq.'+ext,blob,url:URL.createObjectURL(blob),original:file.name});
+   }finally{URL.revokeObjectURL(url)}
+   updateProcessing(Math.round((i+1)/files.length*95),'Processando '+(i+1)+' de '+files.length+' imagens…','Lote');
+  }
+  batchImageResults=results;resultBlob=results[0].blob;const wrap=document.querySelector('#image-controls .preview-wrap');wrap.innerHTML='<div class="batch-results"><div class="batch-results-head"><strong>'+results.length+' arquivos prontos</strong><button type="button" class="secondary" id="batch-download-all">Baixar todos</button></div><div class="batch-result-list">'+results.map(r=>'<div class="batch-result-row"><span>'+r.original.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+'</span><a class="secondary" href="'+r.url+'" download="'+r.name+'">Baixar</a></div>').join('')+'</div></div>';document.getElementById('batch-download-all').onclick=()=>results.forEach((r,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=r.url;a.download=r.name;a.click()},i*400));document.getElementById('download-btn').disabled=true;recordHistory(activeTool,files.length+' imagens','Lote processado',results.length+' arquivos');finishProcessing();
+ }catch(err){console.error(err);failProcessing(err)}finally{btn.disabled=false;btn.textContent='Processar imagens'}
+}
 function processImage(){
  stopEditorMediaPlayback();
+ if(batchImageFiles.length>1&&['Comprimir imagem','Redimensionar imagem','Converter imagem'].includes(activeTool)){processImageBatch();return}
  if(['Cortar áudio','Converter áudio','Ajustar volume','Alterar velocidade','Juntar áudios'].includes(activeTool)){processAudio();return}
  if(['Cortar vídeo','Comprimir vídeo','Converter vídeo','Extrair áudio','Redimensionar vídeo'].includes(activeTool)){processVideo();return}
  if(activeTool==='Remover fundo'){processBackgroundRemoval();return}
