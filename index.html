@@ -402,6 +402,76 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  }
 }
 
+
+/* Mobile navigation: full-width bottom bar with visible labels */
+.mobile-brand{display:none}
+@media(max-width:760px){
+ .sidebar{
+  inset:auto 0 0 0!important;top:auto!important;
+  width:100%!important;height:72px!important;
+  padding:6px 7px max(6px,env(safe-area-inset-bottom))!important;
+  border-right:0!important;border-top:1px solid #393000!important;
+  background:linear-gradient(180deg,#11110e,#080808)!important;
+  display:flex!important;flex-direction:row!important;
+  align-items:center!important;justify-content:center!important;
+  gap:0!important;box-shadow:0 -8px 28px #0009;z-index:80;
+ }
+ .sidebar>.brand,.sidebar>.side-bottom,.sidebar>div:first-of-type>.nav-label{display:none!important}
+ .sidebar>div:not(.brand):not(.side-bottom){display:block!important;width:100%;height:100%}
+ .sidebar .nav{
+  display:flex!important;flex-direction:row!important;
+  align-items:stretch!important;justify-content:space-around!important;
+  gap:2px!important;width:100%;height:100%;
+ }
+ .sidebar .nav button{
+  display:flex!important;flex:1 1 0!important;min-width:0;
+  flex-direction:column!important;justify-content:center!important;
+  align-items:center!important;gap:3px!important;
+  padding:5px 2px!important;border-radius:10px!important;
+  color:#bdbdbd!important;background:transparent!important;
+ }
+ .sidebar .nav button span:last-child{
+  display:block!important;font-size:9px!important;line-height:1.1!important;
+  font-weight:650!important;white-space:nowrap!important;
+ }
+ .sidebar .nav button .ico{display:block!important;width:auto!important;font-size:18px!important;line-height:1.1}
+ .sidebar .nav button.active,.sidebar .nav button:hover{
+  background:#ffe000!important;color:#080808!important;
+  box-shadow:0 3px 14px #ffd60025!important;
+ }
+ .sidebar .nav button.active .ico,.sidebar .nav button:hover .ico{color:#080808!important}
+ main{
+  margin:0!important;width:100%!important;max-width:none!important;
+  padding:15px 14px 94px!important;
+ }
+ .topbar{
+  display:flex!important;align-items:center!important;
+  justify-content:space-between!important;gap:10px!important;
+  margin-bottom:18px!important;padding-bottom:12px!important;
+ }
+ .mobile-brand{display:flex!important;align-items:center;flex:0 0 auto;width:105px;height:42px}
+ .mobile-brand img{display:block;width:100%;height:100%;object-fit:contain;object-position:left center}
+ .crumb{display:none!important}
+ .top-actions{display:flex!important;gap:7px!important;min-width:0}
+ .top-actions .search{display:none!important}
+ .language-switch{min-height:34px!important}
+ .language-switch button{min-width:29px!important;height:28px!important;padding:0 6px!important;font-size:10px!important}
+ .account-header-btn{min-height:34px!important;padding:7px 9px!important;font-size:10px!important}
+ .header-user-trigger{min-height:38px!important;padding:3px 7px 3px 3px!important}
+ .header-user-trigger>img,.header-user-trigger .avatar{width:30px!important;height:30px!important;flex-basis:30px!important}
+ .hero{min-height:0!important;padding:25px 20px!important}
+ .hero-copy{max-width:none!important}
+ .hero h1{font-size:clamp(25px,7vw,32px)!important}
+ .hero p{font-size:15px!important}
+ .hero-art{display:none!important}
+}
+@media(max-width:390px){
+ .mobile-brand{width:86px}
+ .top-actions{gap:5px!important}
+ .account-header-btn{padding:6px 7px!important;font-size:9px!important}
+ .language-switch button{min-width:25px!important;padding:0 4px!important}
+}
+
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6962290774123964" crossorigin="anonymous"></script>
 </head>
@@ -418,7 +488,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  </nav></div>
 </aside>
 <main>
- <header class="topbar"><div class="crumb">Workspace <span style="color:#c4c8d2">/</span> Visão geral</div><div class="top-actions"><div class="search"><span>⌕</span><input id="search" placeholder="Buscar ferramenta..."></div><div class="language-switch" data-language-toggle role="group" aria-label="Idioma"><button type="button" data-lang-choice="pt" onclick="EditQTranslate.set('pt')">PT</button><button type="button" data-lang-choice="en" onclick="EditQTranslate.set('en')">EN</button></div><button class="secondary account-header-btn" id="header-register-button" onclick="openAuth('signup')">Registrar-se</button><button class="primary account-header-btn" id="header-account-button" onclick="handleHeaderAccount()">Entrar</button><div class="header-user-menu" id="header-user-menu" style="display:none"><button class="header-user-trigger" id="header-user-trigger" type="button" aria-label="Menu da conta" aria-haspopup="true" aria-expanded="false" onclick="toggleHeaderUserMenu()"><img id="header-avatar-photo" alt="" style="display:none"><span class="avatar" id="header-avatar">Q</span><span class="header-user-chevron">⌄</span></button><div class="header-user-dropdown" id="header-user-dropdown" role="menu"><div class="header-user-identity"><strong id="header-user-name"></strong><span id="header-user-email"></span></div><button type="button" role="menuitem" onclick="closeHeaderUserMenu();showAccount()"><span>◎</span><span>Minha conta</span></button><button type="button" role="menuitem" class="header-user-logout" onclick="closeHeaderUserMenu();signOutEditQ()"><span>↪</span><span>Sair</span></button></div></div></div></header>
+ <header class="topbar"><a class="mobile-brand" href="/" aria-label="EditQ — início"><img src="./assets/editq-logo.png" alt="EditQ"></a><div class="crumb">Workspace <span style="color:#c4c8d2">/</span> Visão geral</div><div class="top-actions"><div class="search"><span>⌕</span><input id="search" placeholder="Buscar ferramenta..."></div><div class="language-switch" data-language-toggle role="group" aria-label="Idioma"><button type="button" data-lang-choice="pt" onclick="EditQTranslate.set('pt')">PT</button><button type="button" data-lang-choice="en" onclick="EditQTranslate.set('en')">EN</button></div><button class="secondary account-header-btn" id="header-register-button" onclick="openAuth('signup')">Registrar-se</button><button class="primary account-header-btn" id="header-account-button" onclick="handleHeaderAccount()">Entrar</button><div class="header-user-menu" id="header-user-menu" style="display:none"><button class="header-user-trigger" id="header-user-trigger" type="button" aria-label="Menu da conta" aria-haspopup="true" aria-expanded="false" onclick="toggleHeaderUserMenu()"><img id="header-avatar-photo" alt="" style="display:none"><span class="avatar" id="header-avatar">Q</span><span class="header-user-chevron">⌄</span></button><div class="header-user-dropdown" id="header-user-dropdown" role="menu"><div class="header-user-identity"><strong id="header-user-name"></strong><span id="header-user-email"></span></div><button type="button" role="menuitem" onclick="closeHeaderUserMenu();showAccount()"><span>◎</span><span>Minha conta</span></button><button type="button" role="menuitem" class="header-user-logout" onclick="closeHeaderUserMenu();signOutEditQ()"><span>↪</span><span>Sair</span></button></div></div></div></header>
  <div id="workspace-content">
  <div id="overview-highlights"><section class="hero"><div class="hero-copy"><div class="eyebrow">Seu estúdio de edição online</div><h1>Ideias incríveis.<br>Criações sem limites.</h1><p>Edite imagens, vídeos e áudios em um só lugar, direto do navegador.</p><button class="primary" onclick="document.getElementById('tool-section').scrollIntoView({behavior:'smooth'})">Explorar ferramentas&nbsp; →</button></div><div class="hero-art"><div class="art-card">✦</div></div></section>
  </div>
