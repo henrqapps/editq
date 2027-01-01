@@ -474,6 +474,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6962290774123964" crossorigin="anonymous"></script>
+<!-- Google Analytics 4 — EditQ -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-C1D7HQ4TW3"></script>
+<script>
+ window.dataLayer=window.dataLayer||[];
+ function gtag(){dataLayer.push(arguments)}
+ gtag('js',new Date());
+ gtag('config','G-C1D7HQ4TW3',{send_page_view:true});
+ function editqTrack(name,params){
+  if(typeof gtag==='function')gtag('event',name,Object.assign({app_name:'EditQ'},params||{}));
+ }
+</script>
 </head>
 <body>
 <div class="app">
@@ -671,7 +682,7 @@ async function showProcessingResultPreview(){
  if(batchImageResults.length>1){area.classList.remove('transparent-preview');area.classList.add('batch-scroll');renderBatchResults(area,batchImageResults);document.getElementById('processing-result-note').textContent='As '+batchImageResults.length+' imagens foram processadas. Baixe cada arquivo ou reúna tudo em um ZIP.';document.getElementById('processing-progress-content').style.display='none';document.getElementById('processing-result-content').style.display='block';return}
  const outputInfo=await getProcessingOutputDetails();const compare=document.getElementById('processing-file-compare');if(compare){compare.innerHTML=processingFileCard('input',processingInputDetails)+processingFileCard('output',outputInfo);if(processingInputDetails&&outputInfo&&processingInputDetails.size!=='—'&&outputInfo.size!=='—'){const delta=document.createElement('div');delta.className='processing-delta';const before=Number(String(processingInputDetails.size).replace(/[^0-9.,]/g,'').replace(',','.')),after=Number(String(outputInfo.size).replace(/[^0-9.,]/g,'').replace(',','.'));delta.textContent=activeTool==='Comprimir imagem'||activeTool==='Comprimir vídeo'?(after<before?'Tamanho reduzido no resultado':'Resultado exportado com qualidade ajustada'):'Arquivo de origem e resultado';compare.appendChild(delta)}}area.classList.remove('batch-scroll');area.classList.toggle('transparent-preview',activeTool==='Remover fundo'&&(document.getElementById('bg-output')?.value||'transparent')==='transparent');let url=resultUrl;const type=resultBlob.type||'';if(type.startsWith('video/')||activeTool==='Vídeo para GIF')url=videoResultUrl||url;else if(type.startsWith('audio/'))url=audioResultUrl||url;if(!url)url=URL.createObjectURL(resultBlob);if(type.startsWith('video/'))area.innerHTML='<video controls playsinline preload="metadata"></video>';else if(type.startsWith('audio/'))area.innerHTML='<audio controls preload="metadata"></audio>';else area.innerHTML='<img alt="Prévia do resultado" />';area.firstElementChild.src=url;const note=document.getElementById('processing-result-note');if(note)note.textContent='Seu arquivo está pronto. Você pode conferir o resultado, editar novamente ou baixar.';document.getElementById('processing-progress-content').style.display='none';document.getElementById('processing-result-content').style.display='block';
 }
-async function finishProcessing(){updateProcessing(100,processingSuccessMessage(),'Concluído');const m=document.getElementById('processing-modal');m.dataset.done='1';m.dataset.failed='0';await showProcessingResultPreview();updateProcessingAccess();}
+async function finishProcessing(){editqTrack('processing_complete',{tool_name:activeTool});updateProcessing(100,processingSuccessMessage(),'Concluído');const m=document.getElementById('processing-modal');m.dataset.done='1';m.dataset.failed='0';await showProcessingResultPreview();updateProcessingAccess();}
 
 function openAuth(mode='login'){const modal=document.getElementById('auth-modal');const heading=modal.querySelector('.modal-head b');const signup=document.getElementById('email-signup');const login=document.getElementById('email-login');heading.textContent=mode==='signup'?'Crie sua conta gratuita':'Entre na sua conta';signup.classList.toggle('primary',mode==='signup');signup.classList.toggle('secondary',mode!=='signup');login.classList.toggle('primary',mode!=='signup');login.classList.toggle('secondary',mode==='signup');modal.classList.add('show')}
 function closeAuth(){document.getElementById('auth-modal').classList.remove('show')}
@@ -683,6 +694,7 @@ function markFreeDownloadUsed(){
  try{localStorage.setItem(FREE_DOWNLOAD_KEY,'1')}catch(e){}
 }
 function requestDownload(){
+  if(resultBlob)editqTrack('download_request',{tool_name:activeTool});
   if(!resultBlob){alert('Primeiro processe seu arquivo.');return}
   if(window.EditQAuth && window.EditQAuth.currentUser){downloadProcessedFile();return}
   if(!hasUsedFreeDownload()){
@@ -728,6 +740,7 @@ function setFilter(f,options={}){
  if(subtitle)subtitle.textContent=labels[f][1];
  updateBreadcrumb(f);
  if(options.navigate!==false&&location.pathname!==categoryRoutes[f])history.pushState({section:f},'',categoryRoutes[f]);
+ if(options.navigate!==false)editqTrack('page_view',{page_path:categoryRoutes[f],page_title:labels[f][0]});
  render();
 }
 function syncRoute(){
@@ -753,6 +766,7 @@ function setEditorStage(ready){
 }
 function openTool(name,kind){
  activeTool=name;
+ editqTrack('tool_open',{tool_name:name,tool_category:kind});
  document.getElementById('modal-title').textContent=window.EditQTranslate?.tr(name)||name;
  document.getElementById('modal-desc').textContent=window.EditQTranslate?.tr(kind==='image'?'Escolha uma imagem para começar.':kind==='audio'?'Escolha um áudio para começar.':'Escolha um vídeo para começar.')||(kind==='image'?'Escolha uma imagem para começar.':kind==='audio'?'Escolha um áudio para começar.':'Escolha um vídeo para começar.');
  document.getElementById('modal').classList.add('show');
