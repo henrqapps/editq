@@ -796,6 +796,23 @@ function buildFields(name){
  }
  fields.innerHTML=content;
 }
+function updateRotateFlipPreview(){
+ if(activeTool!=='Girar e inverter imagem'||!sourceImage)return;
+ const rotation=Number(document.getElementById('image-rotation')?.value)||0;
+ const flip=document.getElementById('image-flip')?.value||'none';
+ const width=sourceImage.naturalWidth,height=sourceImage.naturalHeight;
+ const outW=(rotation===90||rotation===270)?height:width;
+ const outH=(rotation===90||rotation===270)?width:height;
+ const canvas=document.createElement('canvas');canvas.width=outW;canvas.height=outH;
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ ctx.translate(outW/2,outH/2);ctx.rotate(rotation*Math.PI/180);
+ ctx.scale(flip==='horizontal'?-1:flip==='vertical'?1:1,flip==='vertical'?-1:1);
+ ctx.drawImage(sourceImage,-width/2,-height/2,width,height);
+ const preview=document.getElementById('image-preview');
+ if(preview){preview.src=canvas.toDataURL('image/png');preview.style.display='block';preview.style.transform='none';}
+ const meta=document.getElementById('result-meta');
+ if(meta)meta.textContent='Prévia · '+outW+' × '+outH+' px'+(rotation?' · Rotação '+rotation+'°':'')+(flip!=='none'?' · Espelhamento '+(flip==='horizontal'?'horizontal':'vertical'):'');
+}
 function bindResizeAspectRatio(){
  const width=document.getElementById('width'),height=document.getElementById('height'),lock=document.getElementById('keep-ratio');
  if(!width||!height||!lock||!sourceImage)return;
@@ -920,6 +937,12 @@ document.getElementById('file').addEventListener('change',async e=>{
    document.getElementById('image-preview').src=sourceUrl;document.getElementById('image-preview').style.display='block';
    document.getElementById('preview-empty').style.display='none';
    document.getElementById('result-meta').innerHTML=processingFileCard('input',processingInputDetails);
+   if(activeTool==='Girar e inverter imagem'){
+    const rotation=document.getElementById('image-rotation'),flip=document.getElementById('image-flip');
+    rotation?.addEventListener('change',updateRotateFlipPreview);
+    flip?.addEventListener('change',updateRotateFlipPreview);
+    updateRotateFlipPreview();
+   }
   }
  };
  img.onerror=()=>alert('Não foi possível abrir esta imagem.');img.src=sourceUrl;
