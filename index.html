@@ -1359,8 +1359,76 @@ async function createVideoFilmstrip(){
  videoElement.currentTime=oldTime;
 }
 function waitForEvent(target,event){return new Promise((resolve,reject)=>{target.addEventListener(event,resolve,{once:true});target.addEventListener('error',reject,{once:true})})}
+async function processVideoToGif(){
+ const processBtn=document.getElementById('process-btn');
+ const width=Math.min(640,Math.max(160,Number(document.getElementById('gif-width')?.value)||480));
+ const fps=Math.min(20,Math.max(4,Number(document.getElementById('gif-fps')?.value)||12));
+ let gifVideo=null,localUrl=null;
+ processBtn.disabled=true;processBtn.textContent='Criando GIF…';
+ startProcessingPopup(activeTool);
+ updateProcessing(2,'Preparando o vídeo…','Preparação');
+ try{
+  const {GIFEncoder,quantize,applyPalette}=await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm');
+  gifVideo=document.createElement('video');gifVideo.muted=true;gifVideo.playsInline=true;gifVideo.preload='auto';
+  localUrl=URL.createObjectURL(videoFile);gifVideo.src=localUrl;
+  await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(new Error('O vídeo demorou para abrir. Tente outro arquivo MP4 mais leve.')),20000);
+   gifVideo.onloadedmetadata=()=>{clearTimeout(timer);resolve()};
+   gifVideo.onerror=()=>{clearTimeout(timer);reject(new Error('Este formato de vídeo não pôde ser lido pelo navegador. Tente um MP4 H.264.'))};
+   gifVideo.load();
+  });
+  const duration=Math.min(Number(gifVideo.duration)||0,8);
+  if(!duration||!Number.isFinite(duration))throw new Error('Não foi possível identificar a duração do vídeo.');
+  const outW=Math.min(width,gifVideo.videoWidth||width);
+  const outH=Math.max(1,Math.round(outW*(gifVideo.videoHeight/gifVideo.videoWidth)));
+  const canvas=document.createElement('canvas');canvas.width=outW;canvas.height=outH;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  if(!ctx)throw new Error('Não foi possível preparar a área de conversão neste navegador.');
+  const total=Math.max(2,Math.ceil(duration*fps));
+  const delay=Math.max(20,Math.round(1000/fps));
+  const encoder=GIFEncoder({initialCapacity:Math.max(4096,outW*outH)});
+  for(let frame=0;frame<total;frame++){
+   const target=Math.min(frame/fps,Math.max(0,duration-0.02));
+   await new Promise((resolve,reject)=>{
+    let timer=setTimeout(()=>reject(new Error('O navegador demorou para decodificar um quadro do vídeo. Tente reduzir o FPS.')),12000);
+    const done=()=>{clearTimeout(timer);gifVideo.removeEventListener('seeked',done);resolve()};
+    if(Math.abs(gifVideo.currentTime-target)<0.001&&gifVideo.readyState>=2){clearTimeout(timer);resolve();return}
+    gifVideo.addEventListener('seeked',done,{once:true});
+    gifVideo.currentTime=target;
+   });
+   ctx.drawImage(gifVideo,0,0,outW,outH);
+   const pixels=ctx.getImageData(0,0,outW,outH).data;
+   const palette=quantize(pixels,128,{format:'rgb444'});
+   const indexed=applyPalette(pixels,palette,'rgb444');
+   encoder.writeFrame(indexed,outW,outH,{palette,delay,repeat:frame===0?0:undefined,dispose:2});
+   updateProcessing(5+Math.round((frame+1)/total*85),'Convertendo quadro '+(frame+1)+' de '+total+'…','Criando animação');
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  encoder.finish();
+  const bytes=encoder.bytes();
+  if(!bytes||!bytes.length)throw new Error('Não foi possível gerar os dados da animação. Tente um vídeo menor.');
+  const blob=new Blob([bytes],{type:'image/gif'});
+  resultBlob=blob;
+  if(videoResultUrl)URL.revokeObjectURL(videoResultUrl);
+  videoResultUrl=URL.createObjectURL(blob);
+  const preview=document.getElementById('video-preview');preview.style.display='none';
+  const wrap=preview.parentElement;let gifPreview=wrap.querySelector('#gif-result-preview');
+  if(!gifPreview){gifPreview=document.createElement('img');gifPreview.id='gif-result-preview';gifPreview.alt='Prévia do GIF';gifPreview.style.cssText='width:100%;max-height:300px;object-fit:contain;background:#111;border-radius:8px';wrap.insertBefore(gifPreview,preview)}
+  gifPreview.src=videoResultUrl;gifPreview.style.display='block';
+  document.getElementById('video-meta').textContent='GIF pronto · '+formatBytes(blob.size);
+  document.getElementById('download-btn').disabled=false;
+  recordHistory(activeTool,videoFile.name,'editq-animacao.gif',formatBytes(blob.size));
+  finishProcessing();
+ }catch(err){console.error('EditQ GIF:',err);failProcessing(err)}
+ finally{
+  if(gifVideo){gifVideo.pause();gifVideo.removeAttribute('src');gifVideo.load()}
+  if(localUrl)URL.revokeObjectURL(localUrl);
+  processBtn.disabled=false;processBtn.textContent='Criar GIF';
+ }
+}
 async function processVideo(){
  if(!videoFile){alert('Escolha um vídeo primeiro.');return}
+ if(activeTool==='Vídeo para GIF'){processVideoToGif();return}
  if(!window.EditQFFmpeg){alert('Estamos preparando essa ferramenta. Aguarde alguns segundos e tente novamente.');return}
  const start=Math.max(0,Number(document.getElementById('video-start')?.value)||0);
  const duration=videoElement?.duration||0;
