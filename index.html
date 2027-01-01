@@ -1388,7 +1388,7 @@ async function processVideoToGif(){
    const ext=(videoFile.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4';
    const inputName='editq-gif-source.'+ext,outputName='editq-gif-compatible.mp4';
    const clipLength=Math.max(.1,selectedEnd-selectedStart);
-   const converted=await window.EditQFFmpeg.run(videoFile,inputName,outputName,['-ss',String(selectedStart),'-i',inputName,'-t',String(clipLength),'-map','0:v:0','-an','-vf','scale='+width+':-2','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-movflags','+faststart',outputName],info=>{if(info?.progress!==undefined)updateProcessing(Math.max(4,Math.min(35,4+Math.round(info.progress*30))),'Adaptando o vídeo para conversão…','Compatibilidade')});
+   const converted=await window.EditQFFmpeg.run(videoFile,inputName,outputName,['-ss',String(selectedStart),'-i',inputName,'-t',String(clipLength),'-map','0:v:0','-an','-vf','scale='+width+':-2','-c:v','mpeg4','-q:v','5','-pix_fmt','yuv420p','-f','mp4',outputName],info=>{if(info?.progress!==undefined)updateProcessing(Math.max(4,Math.min(35,4+Math.round(info.progress*30))),'Adaptando o vídeo para conversão…','Compatibilidade')});
    sourceOffset=selectedStart;selectedStart=0;selectedEnd=clipLength;
    if(localUrl)URL.revokeObjectURL(localUrl);
    localUrl=URL.createObjectURL(converted);gifVideo.src=localUrl;
