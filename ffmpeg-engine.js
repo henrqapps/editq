@@ -100,7 +100,7 @@ async function run(file, inputName, outputName, args, onLog) {
     onLog?.({ stage: "Exportação", message: "Preparando arquivo final..." });
     const data = await ffmpeg.readFile(outputName);
     const ext = outputName.split(".").pop().toLowerCase();
-    const mime = ({ mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", ogg: "audio/ogg", flac: "audio/flac", mp4: "video/mp4" })[ext] || "application/octet-stream";
+    const mime = ({ mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", ogg: "audio/ogg", flac: "audio/flac", mp4: "video/mp4", gif: "image/gif" })[ext] || "application/octet-stream";
     return new Blob([new Uint8Array(data)], { type: mime });
   } finally {
     await ffmpeg.deleteFile(inputName).catch(() => {});
