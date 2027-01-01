@@ -659,7 +659,7 @@ function editProcessedAgain(){
   if(wrap){
    wrap.innerHTML='<div class="crop-zoom-controls"><button type="button" class="secondary" onclick="setCropZoom(-0.25)" aria-label="Diminuir zoom">−</button><label for="crop-zoom">Zoom <strong id="crop-zoom-value">100%</strong></label><input id="crop-zoom" type="range" min="0.5" max="3" step="0.1" value="1" oninput="setCropZoom(this.value)" aria-label="Zoom da imagem"><button type="button" class="secondary" onclick="setCropZoom(0.25)" aria-label="Aumentar zoom">+</button><button type="button" class="secondary" onclick="setCropZoom(1)" aria-label="Redefinir zoom">Ajustar</button></div><div class="crop-stage" id="crop-stage"><img id="crop-source-image" alt="Imagem para recorte"><div class="crop-box" id="crop-box"><i class="crop-handle nw" data-handle="nw"></i><i class="crop-handle ne" data-handle="ne"></i><i class="crop-handle sw" data-handle="sw"></i><i class="crop-handle se" data-handle="se"></i><span class="crop-size-label" id="crop-size-label"></span></div></div><div class="result-meta" id="crop-result-meta"></div>';
    const img=document.getElementById('crop-source-image');
-   img.onload=()=>initImageCropper(sourceImage.naturalWidth,sourceImage.naturalHeight,{x:Number(document.getElementById('crop-x').value)||0,y:Number(document.getElementById('crop-y').value)||0,w:Number(document.getElementById('crop-w').value)||sourceImage.naturalWidth,h:Number(document.getElementById('crop-h').value)||sourceImage.naturalHeight});
+   img.onload=()=>{prepareCropImageDisplay(img);initImageCropper(sourceImage.naturalWidth,sourceImage.naturalHeight,{x:Number(document.getElementById('crop-x').value)||0,y:Number(document.getElementById('crop-y').value)||0,w:Number(document.getElementById('crop-w').value)||sourceImage.naturalWidth,h:Number(document.getElementById('crop-h').value)||sourceImage.naturalHeight});};
    img.src=sourceUrl;
    document.getElementById('crop-result-meta').textContent='Original: '+sourceImage.naturalWidth+' × '+sourceImage.naturalHeight+'px · '+formatBytes(sourceFile?.size||0);
    document.getElementById('modal').classList.add('crop-mode');
@@ -943,7 +943,7 @@ document.getElementById('file').addEventListener('change',async e=>{
    document.getElementById('modal').classList.add('crop-mode');
    previewWrap.innerHTML='<div class="crop-zoom-controls"><button type="button" class="secondary" onclick="setCropZoom(-0.25)" aria-label="Diminuir zoom">−</button><label for="crop-zoom">Zoom <strong id="crop-zoom-value">100%</strong></label><input id="crop-zoom" type="range" min="0.5" max="3" step="0.1" value="1" oninput="setCropZoom(this.value)" aria-label="Zoom da imagem"><button type="button" class="secondary" onclick="setCropZoom(0.25)" aria-label="Aumentar zoom">+</button><button type="button" class="secondary" onclick="setCropZoom(1)" aria-label="Redefinir zoom">Ajustar</button></div><div class="crop-stage" id="crop-stage"><img id="crop-source-image" alt="Imagem para recorte"><div class="crop-box" id="crop-box"><i class="crop-handle nw" data-handle="nw"></i><i class="crop-handle ne" data-handle="ne"></i><i class="crop-handle sw" data-handle="sw"></i><i class="crop-handle se" data-handle="se"></i><span class="crop-size-label" id="crop-size-label"></span></div></div><div class="result-meta" id="crop-result-meta"></div>';
    const cropImg=document.getElementById('crop-source-image');cropImg.src=sourceUrl;
-   cropImg.onload=()=>{initImageCropper(img.naturalWidth,img.naturalHeight);};
+   cropImg.onload=()=>{prepareCropImageDisplay(cropImg);initImageCropper(img.naturalWidth,img.naturalHeight);};
    document.getElementById('crop-result-meta').textContent=`Original: ${img.naturalWidth} × ${img.naturalHeight}px · ${formatBytes(file.size)}`;
   }else{
    document.getElementById('modal').classList.remove('crop-mode');
@@ -962,6 +962,15 @@ document.getElementById('file').addEventListener('change',async e=>{
  img.onerror=()=>alert('Não foi possível abrir esta imagem.');img.src=sourceUrl;
 });
 function formatBytes(bytes){if(bytes<1024)return bytes+' B';if(bytes<1048576)return (bytes/1024).toFixed(1)+' KB';return (bytes/1048576).toFixed(2)+' MB'}
+function prepareCropImageDisplay(img){
+ const stage=document.getElementById('crop-stage'),wrap=document.querySelector('#image-controls .preview-wrap');
+ if(!stage||!img)return;
+ const maxW=Math.max(240,Math.min(680,(wrap?.clientWidth||680)-32));
+ const maxH=Math.max(240,window.innerHeight*.55);
+ const scale=Math.min(1,maxW/img.naturalWidth,maxH/img.naturalHeight);
+ const width=Math.max(1,Math.round(img.naturalWidth*scale));
+ stage.dataset.baseWidth=String(width);img.style.width=width+'px';img.style.height='auto';
+}
 function setCropZoom(value){
  const stage=document.getElementById('crop-stage'),img=document.getElementById('crop-source-image');
  if(!stage||!img||!img.naturalWidth)return;
