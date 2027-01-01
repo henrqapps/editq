@@ -1377,7 +1377,7 @@ async function processVideo(){
   outputName='editq-audio.'+format;
   args=['-i',inputName,'-map','0:a:0','-vn',...audioCodecs[format],outputName];
  }else if(activeTool==='Vídeo para GIF'){
-  outputName='editq-animacao.gif';const width=Number(document.getElementById('gif-width')?.value)||480,fps=Number(document.getElementById('gif-fps')?.value)||12;args=['-i',inputName,'-an','-vf','fps='+fps+',scale='+width+':-1:flags=lanczos','-loop','0','-f','gif',outputName];
+  outputName='editq-animacao.gif';const width=Number(document.getElementById('gif-width')?.value)||480,fps=Number(document.getElementById('gif-fps')?.value)||12;args=['-y','-i',inputName,'-map','0:v:0','-an','-vf','fps='+fps+',scale='+width+':-1:flags=lanczos,format=rgb8','-vsync','0','-loop','0','-c:v','gif','-f','gif',outputName];
  }else if(activeTool==='Cortar vídeo'){
   outputName='editq-corte.mp4';
   // Stream copy is much faster and preserves the original quality. The cut may align to a keyframe.
