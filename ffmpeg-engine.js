@@ -89,20 +89,29 @@ async function getFFmpeg(onLog) {
 async function run(file, inputName, outputName, args, onLog) {
   const ffmpeg = await getFFmpeg(onLog);
   const { fetchFile } = await import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js");
+  const diagnostics = [];
+  const logHandler = ({ message }) => { if (message) diagnostics.push(message); if (diagnostics.length > 30) diagnostics.shift(); };
+  ffmpeg.on("log", logHandler);
   onLog?.({ stage: "Preparação", message: "Lendo arquivo de origem..." });
   const inputData = await fetchFile(file);
-  onLog?.({ stage: "Transferência", message: "Transferindo vídeo para a memória..." });
+  onLog?.({ stage: "Transferência", message: "Transferindo arquivo para a memória..." });
   await ffmpeg.writeFile(inputName, inputData);
-  onLog?.({ stage: "Processamento", message: "Executando FFmpeg..." });
+  onLog?.({ stage: "Processamento", message: "Executando processamento..." });
   try {
     const code = await ffmpeg.exec(args);
-    if (code !== 0) throw new Error("FFmpeg terminou com código " + code);
+    if (code !== 0) throw new Error("Não foi possível processar o arquivo. Código: " + code + (diagnostics.length ? " — " + diagnostics.slice(-5).join(" | ") : ""));
     onLog?.({ stage: "Exportação", message: "Preparando arquivo final..." });
-    const data = await ffmpeg.readFile(outputName);
+    let data;
+    try { data = await ffmpeg.readFile(outputName); }
+    catch (readError) {
+      throw new Error("O mecanismo não gerou o arquivo de saída. " + (diagnostics.slice(-8).join(" | ") || readError.message || "Verifique o formato e tente um vídeo menor."));
+    }
+    if (!data || !data.length) throw new Error("O arquivo gerado está vazio. Tente um vídeo menor ou reduza o FPS.");
     const ext = outputName.split(".").pop().toLowerCase();
     const mime = ({ mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", ogg: "audio/ogg", flac: "audio/flac", mp4: "video/mp4", gif: "image/gif" })[ext] || "application/octet-stream";
     return new Blob([new Uint8Array(data)], { type: mime });
   } finally {
+    ffmpeg.off("log", logHandler);
     await ffmpeg.deleteFile(inputName).catch(() => {});
     await ffmpeg.deleteFile(outputName).catch(() => {});
   }
