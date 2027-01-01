@@ -102,9 +102,14 @@ async function run(file, inputName, outputName, args, onLog) {
     if (code !== 0) throw new Error("Não foi possível processar o arquivo. Código: " + code + (diagnostics.length ? " — " + diagnostics.slice(-5).join(" | ") : ""));
     onLog?.({ stage: "Exportação", message: "Preparando arquivo final..." });
     let data;
+    const filesAfterExec = await ffmpeg.listDir("/");
+    const outputExists = filesAfterExec.some(entry => entry.name === outputName);
+    if (!outputExists) {
+      throw new Error("O conversor terminou sem criar o GIF. " + (diagnostics.slice(-12).join(" | ") || "Tente um MP4 curto, com vídeo H.264."));
+    }
     try { data = await ffmpeg.readFile(outputName); }
     catch (readError) {
-      throw new Error("O mecanismo não gerou o arquivo de saída. " + (diagnostics.slice(-8).join(" | ") || readError.message || "Verifique o formato e tente um vídeo menor."));
+      throw new Error("O GIF foi iniciado, mas não pôde ser lido da memória. " + (diagnostics.slice(-12).join(" | ") || readError.message || "Tente reduzir a duração e a resolução."));
     }
     if (!data || !data.length) throw new Error("O arquivo gerado está vazio. Tente um vídeo menor ou reduza o FPS.");
     const ext = outputName.split(".").pop().toLowerCase();
