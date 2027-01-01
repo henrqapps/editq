@@ -877,7 +877,7 @@ document.getElementById('file').addEventListener('change',async e=>{
   videoElement.onloadedmetadata=()=>{
    captureProcessingInput(file,{resolution:videoElement.videoWidth+' × '+videoElement.videoHeight+' px',duration:formatTrimTime(videoElement.duration)});
    document.getElementById('process-btn').disabled=false;setEditorStage(true);
-   const v=document.getElementById('video-preview');if(activeTool==='Cortar vídeo'){v.style.display='none';}else{v.src=url;v.style.display='block';}
+   const v=document.getElementById('video-preview');if(activeTool==='Cortar vídeo'||activeTool==='Vídeo para GIF'){v.style.display='none';}else{v.src=url;v.style.display='block';}
    if(activeTool==='Cortar vídeo'||activeTool==='Vídeo para GIF'){setupVideoTimeline();setTrimDuration('video',videoElement.duration);if(activeTool==='Vídeo para GIF'&&videoElement.duration>15){document.getElementById('video-end').value='15';renderVideoTimeline();}createVideoFilmstrip();}
    const w=document.getElementById('video-width');if(w)w.value=videoElement.videoWidth;
    const h=document.getElementById('video-height');if(h)h.value=videoElement.videoHeight;
