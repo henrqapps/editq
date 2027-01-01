@@ -1416,16 +1416,22 @@ async function processVideoToGif(){
    const target=Math.min((sourceOffset?0:selectedStart)+frame/fps,Math.max(0,duration-0.02));
    await new Promise((resolve,reject)=>{
     let timer=setTimeout(()=>reject(new Error('O navegador demorou para decodificar um quadro do vídeo. Tente reduzir o FPS.')),12000);
-    const done=()=>{clearTimeout(timer);gifVideo.removeEventListener('seeked',done);resolve()};
-    if(Math.abs(gifVideo.currentTime-target)<0.001&&gifVideo.readyState>=2){clearTimeout(timer);resolve();return}
+    const done=()=>{
+     const capture=()=>{clearTimeout(timer);resolve()};
+     if(typeof gifVideo.requestVideoFrameCallback==='function')gifVideo.requestVideoFrameCallback(capture);
+     else setTimeout(capture,50);
+    };
+    if(Math.abs(gifVideo.currentTime-target)<0.001&&gifVideo.readyState>=2){done();return}
     gifVideo.addEventListener('seeked',done,{once:true});
     gifVideo.currentTime=target;
    });
    ctx.drawImage(gifVideo,0,0,outW,outH);
    const pixels=ctx.getImageData(0,0,outW,outH).data;
-   const palette=quantize(pixels,128,{format:'rgb444'});
-   const indexed=applyPalette(pixels,palette,'rgb444');
-   encoder.writeFrame(indexed,outW,outH,{palette,delay,repeat:frame===0?0:undefined,dispose:2});
+   if(frame===0){
+    var globalPalette=quantize(pixels,256,{format:'rgb444'});
+   }
+   const indexed=applyPalette(pixels,globalPalette,'rgb444');
+   encoder.writeFrame(indexed,outW,outH,{palette:frame===0?globalPalette:undefined,delay,repeat:frame===0?0:undefined,dispose:1});
    updateProcessing(5+Math.round((frame+1)/total*85),'Convertendo quadro '+(frame+1)+' de '+total+'…','Criando animação');
    await new Promise(resolve=>setTimeout(resolve,0));
   }
