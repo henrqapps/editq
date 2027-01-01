@@ -98,8 +98,13 @@ async function run(file, inputName, outputName, args, onLog) {
   await ffmpeg.writeFile(inputName, inputData);
   onLog?.({ stage: "Processamento", message: "Executando processamento..." });
   try {
-    const code = await ffmpeg.exec(args);
-    if (code !== 0) throw new Error("Não foi possível processar o arquivo. Código: " + code + (diagnostics.length ? " — " + diagnostics.slice(-5).join(" | ") : ""));
+    let code;
+    try { code = await ffmpeg.exec(args); }
+    catch (execError) {
+      const detail = diagnostics.slice(-10).join(" | ");
+      throw new Error("Falha ao adaptar o vídeo: " + (execError?.message || "erro interno do FFmpeg") + (detail ? " — " + detail : ""));
+    }
+    if (code !== 0) throw new Error("Não foi possível processar o arquivo. Código: " + code + (diagnostics.length ? " — " + diagnostics.slice(-10).join(" | ") : ""));
     onLog?.({ stage: "Exportação", message: "Preparando arquivo final..." });
     let data;
     const filesAfterExec = await ffmpeg.listDir("/");
