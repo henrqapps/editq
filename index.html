@@ -592,7 +592,10 @@ const data=[
 ['Converter áudio','audio','Exporte em WAV','⇄','mint',false],
 ['Ajustar volume','audio','Aumente ou reduza o som','◖','mint',false],
 ['Juntar áudios','audio','Combine arquivos de áudio','⊕','mint',false],
-['Alterar velocidade','audio','Acelere ou desacelere','◷','mint',false]
+['Alterar velocidade','audio','Acelere ou desacelere','◷','mint',false],
+['Girar e inverter imagem','image','Rotacione ou espelhe suas imagens','⤾','lav',false],
+['Vídeo para GIF','video','Transforme vídeos em GIF animado','▧','peach',false],
+['Reduzir ruído do áudio','audio','Reduza ruídos de fundo da gravação','≋','mint',false]
 ];
 let current='all', activeTool='Comprimir imagem', sourceImage=null, sourceUrl=null, resultBlob=null, resultUrl=null, sourceFile=null;
 let batchImageFiles=[],batchImageResults=[];
@@ -660,7 +663,7 @@ function processingFileCard(kind,info){if(!info)return '';const output=kind==='o
 function captureProcessingInput(file,extra={}){processingInputDetails={name:file?.name||'Arquivo',extension:fileExtension(file?.name,file?.type),size:formatBytes(file?.size||0),resolution:extra.resolution||'—',duration:extra.duration||'—'};}
 async function getProcessingOutputDetails(){const blob=resultBlob;if(!blob)return null;const type=blob.type||'';let name='editq-resultado.'+(type.includes('png')?'png':type.includes('webp')?'webp':type.includes('jpeg')?'jpg':type.includes('mp4')?'mp4':type.includes('mpeg')?'mp3':type.includes('wav')?'wav':type.split('/')[1]||'bin');let resolution='—',duration='—';if(type.startsWith('image/')){try{const bitmap=await createImageBitmap(blob);resolution=bitmap.width+' × '+bitmap.height+' px';bitmap.close()}catch{if(sourceImage)resolution=sourceImage.naturalWidth+' × '+sourceImage.naturalHeight+' px'}}else if(type.startsWith('video/')){try{const url=URL.createObjectURL(blob),v=document.createElement('video');v.preload='metadata';await new Promise((resolve,reject)=>{v.onloadedmetadata=resolve;v.onerror=reject;v.src=url});resolution=v.videoWidth+' × '+v.videoHeight+' px';duration=formatTrimTime(v.duration);URL.revokeObjectURL(url)}catch{if(videoElement){resolution=videoElement.videoWidth+' × '+videoElement.videoHeight+' px';duration=formatTrimTime(videoElement.duration)}}}else if(type.startsWith('audio/')){if(decodedAudio[0])duration=formatTrimTime(decodedAudio[0].duration)}return {name,extension:fileExtension(name,type),size:formatBytes(blob.size),resolution,duration}}
 function processingSuccessMessage(){const messages={'Comprimir imagem':'Imagem comprimida!','Redimensionar imagem':'Imagem redimensionada!','Converter imagem':'Imagem convertida!','Cortar imagem':'Imagem recortada!','Remover fundo':'Fundo removido!','Cortar vídeo':'Vídeo cortado!','Comprimir vídeo':'Vídeo comprimido!','Converter vídeo':'Vídeo convertido!','Extrair áudio':'Áudio extraído!','Redimensionar vídeo':'Vídeo redimensionado!','Cortar áudio':'Áudio cortado!','Converter áudio':'Áudio convertido!','Ajustar volume':'Volume ajustado!','Juntar áudios':'Áudios unidos!','Alterar velocidade':'Velocidade ajustada!'};return messages[activeTool]||'Arquivo processado!'}
-function processingActionLabel(){const labels={'Comprimir imagem':'Comprimir imagem','Redimensionar imagem':'Redimensionar imagem','Converter imagem':'Converter imagem','Cortar imagem':'Cortar imagem','Remover fundo':'Remover fundo','Cortar vídeo':'Cortar vídeo','Comprimir vídeo':'Comprimir vídeo','Converter vídeo':'Converter vídeo','Extrair áudio':'Extrair áudio','Redimensionar vídeo':'Redimensionar vídeo','Cortar áudio':'Cortar áudio','Converter áudio':'Converter áudio','Ajustar volume':'Ajustar volume','Juntar áudios':'Juntar áudios','Alterar velocidade':'Aplicar velocidade'};return labels[activeTool]||'Processar arquivo'}
+function processingActionLabel(){const labels={'Comprimir imagem':'Comprimir imagem','Redimensionar imagem':'Redimensionar imagem','Converter imagem':'Converter imagem','Cortar imagem':'Cortar imagem','Remover fundo':'Remover fundo','Cortar vídeo':'Cortar vídeo','Comprimir vídeo':'Comprimir vídeo','Converter vídeo':'Converter vídeo','Extrair áudio':'Extrair áudio','Redimensionar vídeo':'Redimensionar vídeo','Cortar áudio':'Cortar áudio','Converter áudio':'Converter áudio','Ajustar volume':'Ajustar volume','Juntar áudios':'Juntar áudios','Alterar velocidade':'Aplicar velocidade','Girar e inverter imagem':'Aplicar alterações','Vídeo para GIF':'Criar GIF','Reduzir ruído do áudio':'Reduzir ruído'};return labels[activeTool]||'Processar arquivo'}
 function startProcessingPopup(title){const m=document.getElementById('processing-modal');m.dataset.done='0';document.getElementById('processing-file-compare').innerHTML='';m.dataset.failed='0';document.getElementById('processing-title').textContent=title;document.getElementById('processing-progress-content').style.display='block';document.getElementById('processing-result-content').style.display='none';document.getElementById('processing-status').textContent='Preparando o arquivo...';document.getElementById('processing-stage').textContent='Preparação';document.getElementById('processing-percent').textContent='0%';document.getElementById('processing-fill').style.width='0%';document.getElementById('processing-detail').textContent='O processamento acontece no seu navegador. Não feche esta janela.';document.getElementById('processing-login').style.display='none';document.getElementById('processing-download').style.display='none';document.getElementById('processing-retry').style.display='none';document.getElementById('processing-close').style.display='none';m.classList.add('show');}
 function updateProcessing(percent,status,stage){const p=Math.max(0,Math.min(100,Math.round(percent||0)));document.getElementById('processing-fill').style.width=p+'%';document.getElementById('processing-percent').textContent=p+'%';if(status)document.getElementById('processing-status').textContent=status;if(stage)document.getElementById('processing-stage').textContent=stage;}
 async function showProcessingResultPreview(){
@@ -692,9 +695,9 @@ function requestDownload(){
 function downloadProcessedFile(){
  if(batchImageResults.length>1){downloadBatchZip();return}
  if(!resultBlob)return;
- const isAudio=activeTool && ['Cortar áudio','Converter áudio','Ajustar volume','Alterar velocidade','Juntar áudios'].includes(activeTool);
- const isVideo=activeTool && ['Cortar vídeo','Comprimir vídeo','Converter vídeo','Extrair áudio','Redimensionar vídeo'].includes(activeTool);
- const ext=isVideo?(activeTool==='Extrair áudio'?'m4a':'mp4'):isAudio?(activeTool==='Converter áudio'?(document.getElementById('audio-output-format')?.value||'mp3'):'wav'):(resultBlob.type==='image/png'?'png':resultBlob.type==='image/webp'?'webp':'jpg');
+ const isAudio=activeTool && ['Cortar áudio','Converter áudio','Ajustar volume','Alterar velocidade','Juntar áudios','Reduzir ruído do áudio'].includes(activeTool);
+ const isVideo=activeTool && ['Cortar vídeo','Comprimir vídeo','Converter vídeo','Extrair áudio','Redimensionar vídeo','Vídeo para GIF'].includes(activeTool);
+ const ext=activeTool==='Vídeo para GIF'?'gif':isVideo?(activeTool==='Extrair áudio'?'m4a':'mp4'):isAudio?(activeTool==='Converter áudio'?(document.getElementById('audio-output-format')?.value||'mp3'):'wav'):(resultBlob.type==='image/png'?'png':resultBlob.type==='image/webp'?'webp':resultBlob.type==='image/gif'?'gif':'jpg');
  const href=isVideo?videoResultUrl:isAudio?audioResultUrl:resultUrl;
  const a=document.createElement('a');a.href=href;a.download='editq-resultado.'+ext;a.click();
 }
@@ -778,6 +781,8 @@ function buildFields(name){
   content=`<label class="editor-field">Qualidade <input id="quality" type="range" min="10" max="100" value="78" oninput="document.getElementById('quality-value').textContent=this.value+'%'"><span id="quality-value">78%</span></label><label class="editor-field">Formato de saída<select id="format"><option value="image/jpeg">JPG</option><option value="image/webp">WEBP</option><option value="image/png">PNG</option></select></label>`;
  }else if(name==='Redimensionar imagem'){
   content=`<label class="editor-field">Largura (px)<input id="width" type="number" min="1" placeholder="Ex.: 1200"></label><label class="editor-field">Altura (px)<input id="height" type="number" min="1" placeholder="Ex.: 800"></label><label class="editor-field">Formato<select id="format"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WEBP</option></select></label><label class="editor-field resize-ratio-option"><span><input id="keep-ratio" type="checkbox" checked style="width:auto"> Manter proporção</span></label>`;
+ }else if(name==='Girar e inverter imagem'){
+  content=`<label class="editor-field">Rotação<select id="image-rotation"><option value="0">Sem rotação</option><option value="90">90° à direita</option><option value="180">180°</option><option value="270">90° à esquerda</option></select></label><label class="editor-field">Espelhamento<select id="image-flip"><option value="none">Não espelhar</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option></select></label><p class="notice" style="grid-column:1/-1">A imagem será girada ou espelhada sem alterar sua qualidade original.</p>`;
  }else if(name==='Converter imagem'){
   content=`<label class="editor-field">Formato desejado<select id="format"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WEBP</option></select></label><label class="editor-field">Qualidade (JPG/WEBP)<input id="quality" type="range" min="10" max="100" value="85"></label>`;
  }else if(name==='Cortar imagem'){
@@ -828,7 +833,7 @@ function resetEditor(){
 }
 document.getElementById('file').addEventListener('change',async e=>{
  const files=[...e.target.files];if(!files.length)return;
- if(['Cortar áudio','Converter áudio','Ajustar volume','Alterar velocidade','Juntar áudios'].includes(activeTool)){
+ if(['Cortar áudio','Converter áudio','Ajustar volume','Alterar velocidade','Juntar áudios','Reduzir ruído do áudio'].includes(activeTool)){
   if(files.some(f=>!f.type.startsWith('audio/'))){alert('Selecione arquivos de áudio válidos.');return}
   if(activeTool==='Juntar áudios'){
    const existing=new Set(audioFiles.map(f=>f.name+'|'+f.size+'|'+f.lastModified));
@@ -845,6 +850,7 @@ document.getElementById('file').addEventListener('change',async e=>{
   audioFiles=files;
   captureProcessingInput(files[0]);
   try{
+   if(activeTool==='Reduzir ruído do áudio'){decodedAudio=[];if(audioSourceUrl)URL.revokeObjectURL(audioSourceUrl);audioSourceUrl=URL.createObjectURL(files[0]);const player=document.getElementById('audio-preview');player.src=audioSourceUrl;player.style.display='block';document.getElementById('process-btn').disabled=false;setEditorStage(true);document.getElementById('audio-meta').textContent=files[0].name+' · '+formatBytes(files[0].size)+' · pronto para redução de ruído';return}
    if(activeTool==='Converter áudio'){
     decodedAudio=[];
     if(audioSourceUrl)URL.revokeObjectURL(audioSourceUrl);
@@ -863,7 +869,7 @@ document.getElementById('file').addEventListener('change',async e=>{
   }catch(err){console.error(err);alert('Não foi possível ler este áudio. Tente WAV, MP3 ou outro formato compatível com seu navegador.')}
   return;
  }
- if(['Cortar vídeo','Comprimir vídeo','Converter vídeo','Extrair áudio','Redimensionar vídeo'].includes(activeTool)){
+ if(['Cortar vídeo','Comprimir vídeo','Converter vídeo','Extrair áudio','Redimensionar vídeo','Vídeo para GIF'].includes(activeTool)){
   const file=files[0];if(!file.type.startsWith('video/')){alert('Selecione um arquivo de vídeo válido.');return}
   videoFile=file;
   const url=URL.createObjectURL(file);
@@ -1010,12 +1016,15 @@ async function processImageBatch(){
 function processImage(){
  stopEditorMediaPlayback();
  if(batchImageFiles.length>1&&['Comprimir imagem','Redimensionar imagem','Converter imagem'].includes(activeTool)){processImageBatch();return}
- if(['Cortar áudio','Converter áudio','Ajustar volume','Alterar velocidade','Juntar áudios'].includes(activeTool)){processAudio();return}
- if(['Cortar vídeo','Comprimir vídeo','Converter vídeo','Extrair áudio','Redimensionar vídeo'].includes(activeTool)){processVideo();return}
+ if(['Cortar áudio','Converter áudio','Ajustar volume','Alterar velocidade','Juntar áudios','Reduzir ruído do áudio'].includes(activeTool)){processAudio();return}
+ if(['Cortar vídeo','Comprimir vídeo','Converter vídeo','Extrair áudio','Redimensionar vídeo','Vídeo para GIF'].includes(activeTool)){processVideo();return}
  if(activeTool==='Remover fundo'){processBackgroundRemoval();return}
  if(!sourceImage){alert('Escolha uma imagem primeiro.');return}
  let sx=0,sy=0,sw=sourceImage.naturalWidth,sh=sourceImage.naturalHeight;
  let outW=sw,outH=sh;
+ if(activeTool==='Girar e inverter imagem'){
+  const angle=Number(document.getElementById('image-rotation')?.value)||0;if(angle===90||angle===270){outW=sh;outH=sw}
+ }
  if(activeTool==='Redimensionar imagem'){
   outW=Math.max(1,parseInt(document.getElementById('width').value)||sw);
   outH=Math.max(1,parseInt(document.getElementById('height').value)||sh);
@@ -1036,7 +1045,7 @@ function processImage(){
  const ctx=canvas.getContext('2d');
  const format=document.getElementById('format')?.value || (sourceFile.type==='image/png'?'image/png':'image/jpeg');
  if(format==='image/jpeg'){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,outW,outH)}
- ctx.drawImage(sourceImage,sx,sy,sw,sh,0,0,outW,outH);
+ if(activeTool==='Girar e inverter imagem'){const angle=Number(document.getElementById('image-rotation')?.value)||0,flip=document.getElementById('image-flip')?.value||'none';ctx.translate(outW/2,outH/2);ctx.rotate(angle*Math.PI/180);ctx.scale(flip==='horizontal'?-1:1,flip==='vertical'?-1:1);ctx.drawImage(sourceImage,-sw/2,-sh/2,sw,sh)}else ctx.drawImage(sourceImage,sx,sy,sw,sh,0,0,outW,outH);
  const quality=(parseInt(document.getElementById('quality')?.value||85))/100;
  const processBtn=document.getElementById('process-btn');
  processBtn.disabled=true;processBtn.textContent='Preparando imagem…';
@@ -1128,6 +1137,8 @@ function buildAudioFields(name){
   c=`<label class="editor-field" style="grid-column:1/-1">Volume: <span id="volume-label">100%</span><input id="audio-volume" type="range" min="0" max="200" value="100" oninput="document.getElementById('volume-label').textContent=this.value+'%'"></label>`;
  }else if(name==='Alterar velocidade'){
   c=`<label class="editor-field">Velocidade<select id="audio-speed"><option value="0.5">0,5× (mais lento)</option><option value="0.75">0,75×</option><option value="1" selected>1× (original)</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2× (mais rápido)</option></select></label>`;
+ }else if(name==='Reduzir ruído do áudio'){
+  c=`<label class="editor-field" style="grid-column:1/-1">Intensidade da redução<select id="noise-level"><option value="-18">Leve — preserva mais a voz</option><option value="-25" selected>Equilibrada — recomendada</option><option value="-32">Forte — remove mais ruído</option></select></label><p class="notice" style="grid-column:1/-1">A redução é feita localmente. Resultados variam conforme o tipo de ruído e a gravação.</p>`;
  }else if(name==='Juntar áudios'){
   c=`<div class="join-audio-panel" style="grid-column:1/-1"><div class="join-audio-heading"><div><b>Ordem dos áudios</b><p class="account-muted">Adicione arquivos e organize a sequência final.</p></div><button type="button" class="secondary" onclick="document.getElementById('file').click()">＋ Adicionar áudio</button></div><div class="join-audio-timeline-wrap"><b>Faixa de montagem</b><div id="join-audio-timeline" class="join-audio-timeline"><div class="join-audio-empty">Os áudios adicionados aparecerão nesta faixa.</div></div></div><div id="join-audio-list" class="join-audio-list"><div class="join-audio-empty">Nenhum áudio adicionado ainda.</div></div><p class="notice" id="join-audio-summary">Adicione pelo menos dois áudios para começar.</p></div>`;
  }else{
@@ -1222,6 +1233,7 @@ async function processAudio(){
   finally{processBtn.disabled=false;processBtn.textContent='Processar áudio'}
   return;
  }
+ if(activeTool==='Reduzir ruído do áudio'){const file=audioFiles[0];if(!file){alert('Escolha um arquivo de áudio primeiro.');return}if(!window.EditQFFmpeg?.run){alert('Estamos preparando essa ferramenta. Aguarde alguns segundos e tente novamente.');return}const btn=document.getElementById('process-btn');btn.disabled=true;btn.textContent='Reduzindo ruído…';startProcessingPopup(activeTool);updateProcessing(5,'Preparando a redução de ruído…','Inicialização');try{const ext=(file.name.split('.').pop()||'wav').toLowerCase().replace(/[^a-z0-9]/g,'')||'wav',inputName='editq-audio-input.'+ext,outputName='editq-audio-limpo.wav',noise=String(Number(document.getElementById('noise-level')?.value)||-25);const blob=await window.EditQFFmpeg.run(file,inputName,outputName,['-i',inputName,'-af','afftdn=nf='+noise+':tn=1','-c:a','pcm_s16le',outputName],info=>{if(info?.progress!==undefined)updateProcessing(Math.max(5,Math.min(95,5+Math.round(info.progress*90))),'Reduzindo ruídos da gravação…',info.stage||'Processamento')});resultBlob=blob;if(audioResultUrl)URL.revokeObjectURL(audioResultUrl);audioResultUrl=URL.createObjectURL(blob);const player=document.getElementById('audio-preview');player.src=audioResultUrl;player.style.display='block';document.getElementById('audio-meta').textContent='Áudio tratado · '+formatBytes(blob.size);document.getElementById('download-btn').disabled=false;recordHistory(activeTool,file.name,'Ruído reduzido',formatBytes(blob.size));finishProcessing()}catch(err){console.error(err);failProcessing(err)}finally{btn.disabled=false;btn.textContent='Processar áudio'}return}
  if(!decodedAudio.length){alert('Escolha um arquivo de áudio primeiro.');return}
  const input=decodedAudio[0], Ctx=window.OfflineAudioContext||window.webkitOfflineAudioContext;
  if(!Ctx){alert('Seu navegador não oferece suporte ao processamento de áudio offline.');return}
@@ -1272,6 +1284,8 @@ function buildVideoFields(name){
  const f=document.getElementById('video-fields');let c='';
  if(name==='Cortar vídeo'){
   c=`<div class="video-timeline"><div class="timeline-head"><span>Início <strong id="video-start-label">00:00</strong></span><span>Fim do trecho <strong id="video-end-label">00:00</strong></span></div><div class="timeline-video-preview" id="video-timeline-preview"></div><div class="timeline-track" id="video-timeline-track" aria-label="Faixa de seleção e reprodução"><div class="timeline-frames" id="video-timeline-frames"></div><div class="timeline-shade" id="video-left-shade"></div><div class="timeline-shade" id="video-right-shade"></div><div class="timeline-selection" id="video-timeline-selection"></div><div class="timeline-playhead" id="video-playhead"></div><div class="timeline-controls"><span class="timeline-clock" id="video-timeline-clock">00:00 / 00:00</span></div><button class="timeline-handle" id="video-start-handle" type="button" aria-label="Arrastar início do trecho"></button><button class="timeline-handle" id="video-end-handle" type="button" aria-label="Arrastar fim do trecho"></button></div><div class="timeline-hint">Arraste as alças para escolher o trecho. A parte destacada em verde será mantida no vídeo final.</div><input id="video-start" type="hidden" value="0"><input id="video-end" type="hidden" value="0"></div>`;
+ }else if(name==='Vídeo para GIF'){
+  c=`<label class="editor-field">Largura do GIF<select id="gif-width"><option value="320">320 px — menor arquivo</option><option value="480" selected>480 px — recomendado</option><option value="640">640 px — maior qualidade</option></select></label><label class="editor-field">Quadros por segundo<select id="gif-fps"><option value="8">8 FPS</option><option value="12" selected>12 FPS</option><option value="15">15 FPS</option><option value="20">20 FPS — maior arquivo</option></select></label><p class="notice" style="grid-column:1/-1">GIFs podem ficar grandes. Para arquivos menores, escolha uma largura e FPS menores.</p>`;
  }else if(name==='Redimensionar vídeo'){
   c=`<label class="editor-field">Largura (px)<input id="video-width" type="number" min="16" step="2"></label><label class="editor-field">Altura (px)<input id="video-height" type="number" min="16" step="2"></label>`;
  }else if(name==='Comprimir vídeo'){
@@ -1362,6 +1376,8 @@ async function processVideo(){
   const audioCodecs={mp3:['-c:a','libmp3lame','-b:a','192k'],m4a:['-c:a','aac','-b:a','192k'],wav:['-c:a','pcm_s16le'],ogg:['-c:a','libvorbis','-q:a','5'],flac:['-c:a','flac']};
   outputName='editq-audio.'+format;
   args=['-i',inputName,'-map','0:a:0','-vn',...audioCodecs[format],outputName];
+ }else if(activeTool==='Vídeo para GIF'){
+  outputName='editq-animacao.gif';const width=Number(document.getElementById('gif-width')?.value)||480,fps=Number(document.getElementById('gif-fps')?.value)||12;args=['-i',inputName,'-an','-vf','fps='+fps+',scale='+width+':-1:flags=lanczos,split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer','-loop','0',outputName];
  }else if(activeTool==='Cortar vídeo'){
   outputName='editq-corte.mp4';
   // Stream copy is much faster and preserves the original quality. The cut may align to a keyframe.
@@ -1423,7 +1439,7 @@ async function processVideo(){
   resultBlob=blob;
   if(videoResultUrl)URL.revokeObjectURL(videoResultUrl);
   videoResultUrl=URL.createObjectURL(blob);
-  const preview=document.getElementById('video-preview');preview.src=videoResultUrl;preview.style.display='block';preview.controls=true;
+  const preview=document.getElementById('video-preview');if(activeTool==='Vídeo para GIF'){const wrap=preview.parentElement;preview.style.display='none';let gif=wrap.querySelector('#gif-result-preview');if(!gif){gif=document.createElement('img');gif.id='gif-result-preview';gif.alt='Prévia do GIF';gif.style.cssText='width:100%;max-height:300px;object-fit:contain;background:#111;border-radius:8px';wrap.insertBefore(gif,preview)}gif.src=videoResultUrl;gif.style.display='block'}else{const gif=document.getElementById('gif-result-preview');if(gif)gif.style.display='none';preview.src=videoResultUrl;preview.style.display='block';preview.controls=true}
   document.getElementById('video-meta').textContent='Resultado pronto · '+formatBytes(blob.size);
   document.getElementById('download-btn').disabled=false;
   recordHistory(activeTool,videoFile.name,outputName,formatBytes(blob.size));
