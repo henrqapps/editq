@@ -878,7 +878,7 @@ document.getElementById('file').addEventListener('change',async e=>{
    captureProcessingInput(file,{resolution:videoElement.videoWidth+' × '+videoElement.videoHeight+' px',duration:formatTrimTime(videoElement.duration)});
    document.getElementById('process-btn').disabled=false;setEditorStage(true);
    const v=document.getElementById('video-preview');if(activeTool==='Cortar vídeo'){v.style.display='none';}else{v.src=url;v.style.display='block';}
-   if(activeTool==='Cortar vídeo'){setupVideoTimeline();setTrimDuration('video',videoElement.duration);createVideoFilmstrip();}
+   if(activeTool==='Cortar vídeo'||activeTool==='Vídeo para GIF'){setupVideoTimeline();setTrimDuration('video',videoElement.duration);if(activeTool==='Vídeo para GIF'&&videoElement.duration>15){document.getElementById('video-end').value='15';renderVideoTimeline();}createVideoFilmstrip();}
    const w=document.getElementById('video-width');if(w)w.value=videoElement.videoWidth;
    const h=document.getElementById('video-height');if(h)h.value=videoElement.videoHeight;
    document.getElementById('video-meta').textContent=`${videoElement.videoWidth} × ${videoElement.videoHeight}px · ${videoElement.duration.toFixed(2)} s · ${formatBytes(file.size)}`;
@@ -1112,6 +1112,7 @@ function setupAudioTimeline(){
   let a=Number(document.getElementById('audio-start').value)||0,b=Number(document.getElementById('audio-end').value)||duration;
   const t=Math.max(0,Math.min(duration,ratio*duration)),gap=Math.min(.1,duration/100);
   if(which==='start')a=Math.min(t,b-gap);else b=Math.max(t,a+gap);
+  if(activeTool==='Vídeo para GIF'){const limit=15;if(which==='start')a=Math.max(b-limit,a);else b=Math.min(a+limit,b);}
   document.getElementById('audio-start').value=String(a);document.getElementById('audio-end').value=String(b);renderAudioTimeline();
  };
  const ratio=e=>{const r=track.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))};
@@ -1285,7 +1286,7 @@ function buildVideoFields(name){
  if(name==='Cortar vídeo'){
   c=`<div class="video-timeline"><div class="timeline-head"><span>Início <strong id="video-start-label">00:00</strong></span><span>Fim do trecho <strong id="video-end-label">00:00</strong></span></div><div class="timeline-video-preview" id="video-timeline-preview"></div><div class="timeline-track" id="video-timeline-track" aria-label="Faixa de seleção e reprodução"><div class="timeline-frames" id="video-timeline-frames"></div><div class="timeline-shade" id="video-left-shade"></div><div class="timeline-shade" id="video-right-shade"></div><div class="timeline-selection" id="video-timeline-selection"></div><div class="timeline-playhead" id="video-playhead"></div><div class="timeline-controls"><span class="timeline-clock" id="video-timeline-clock">00:00 / 00:00</span></div><button class="timeline-handle" id="video-start-handle" type="button" aria-label="Arrastar início do trecho"></button><button class="timeline-handle" id="video-end-handle" type="button" aria-label="Arrastar fim do trecho"></button></div><div class="timeline-hint">Arraste as alças para escolher o trecho. A parte destacada em verde será mantida no vídeo final.</div><input id="video-start" type="hidden" value="0"><input id="video-end" type="hidden" value="0"></div>`;
  }else if(name==='Vídeo para GIF'){
-  c=`<label class="editor-field">Largura do GIF<select id="gif-width"><option value="320">320 px — menor arquivo</option><option value="480" selected>480 px — recomendado</option><option value="640">640 px — maior qualidade</option></select></label><label class="editor-field">Quadros por segundo<select id="gif-fps"><option value="8">8 FPS</option><option value="12" selected>12 FPS</option><option value="15">15 FPS</option><option value="20">20 FPS — maior arquivo</option></select></label><p class="notice" style="grid-column:1/-1">GIFs podem ficar grandes. Para arquivos menores, escolha uma largura e FPS menores.</p>`;
+  c=`<div class="video-timeline" style="grid-column:1/-1"><div class="timeline-head"><span>Início <strong id="video-start-label">00:00</strong></span><span>Fim do trecho <strong id="video-end-label">00:15</strong></span></div><div class="timeline-video-preview" id="video-timeline-preview"></div><div class="timeline-track" id="video-timeline-track" aria-label="Seleção de até 15 segundos"><div class="timeline-frames" id="video-timeline-frames"></div><div class="timeline-shade" id="video-left-shade"></div><div class="timeline-shade" id="video-right-shade"></div><div class="timeline-selection" id="video-timeline-selection"></div><div class="timeline-playhead" id="video-playhead"></div><div class="timeline-controls"><span class="timeline-clock" id="video-timeline-clock">00:00 / 00:00</span></div><button class="timeline-handle" id="video-start-handle" type="button" aria-label="Arrastar início do trecho"></button><button class="timeline-handle" id="video-end-handle" type="button" aria-label="Arrastar fim do trecho"></button></div><div class="timeline-hint">Selecione o trecho do vídeo que deseja transformar em GIF. O limite é de 15 segundos.</div><input id="video-start" type="hidden" value="0"><input id="video-end" type="hidden" value="15"></div><label class="editor-field">Largura do GIF<select id="gif-width"><option value="320">320 px — menor arquivo</option><option value="480" selected>480 px — recomendado</option><option value="640">640 px — maior qualidade</option></select></label><label class="editor-field">Quadros por segundo<select id="gif-fps"><option value="8">8 FPS</option><option value="12" selected>12 FPS</option><option value="15">15 FPS</option><option value="20">20 FPS — maior arquivo</option></select></label><p class="notice" style="grid-column:1/-1">Limite por GIF: 15 segundos. Se o vídeo for maior, escolha um trecho na linha do tempo. Para arquivos menores e conversão mais rápida, reduza a largura ou o FPS.</p>`;
  }else if(name==='Redimensionar vídeo'){
   c=`<label class="editor-field">Largura (px)<input id="video-width" type="number" min="16" step="2"></label><label class="editor-field">Altura (px)<input id="video-height" type="number" min="16" step="2"></label>`;
  }else if(name==='Comprimir vídeo'){
@@ -1296,7 +1297,7 @@ function buildVideoFields(name){
   c=`<p class="notice">Converte o vídeo para MP4 (H.264/AAC), buscando ampla compatibilidade.</p>`;
  }
  f.innerHTML=c;
- if(name==='Cortar vídeo')setupVideoTimeline();
+ if(name==='Cortar vídeo'||name==='Vídeo para GIF')setupVideoTimeline();
  document.getElementById('file').accept='video/*';
 }
 function setupVideoTimeline(){
@@ -1383,8 +1384,11 @@ async function processVideoToGif(){
    gifVideo.addEventListener('loadeddata',()=>{clearTimeout(timer);resolve()},{once:true});
    gifVideo.addEventListener('error',()=>{clearTimeout(timer);reject(new Error('Não foi possível decodificar este vídeo no navegador.'))},{once:true});
   });
-  const duration=Math.min(Number(gifVideo.duration)||0,8);
-  if(!duration||!Number.isFinite(duration))throw new Error('Não foi possível identificar a duração do vídeo.');
+  const selectedStart=Math.max(0,Number(document.getElementById('video-start')?.value)||0);
+  const sourceDuration=Number(gifVideo.duration)||0;
+  const selectedEnd=Math.min(sourceDuration,Math.max(selectedStart+0.1,Number(document.getElementById('video-end')?.value)||sourceDuration),selectedStart+15);
+  const duration=selectedEnd-selectedStart;
+  if(!duration||!Number.isFinite(duration))throw new Error('Selecione um trecho válido de até 15 segundos.');
   const outW=Math.min(width,gifVideo.videoWidth||width);
   const outH=Math.max(1,Math.round(outW*(gifVideo.videoHeight/gifVideo.videoWidth)));
   const canvas=document.createElement('canvas');canvas.width=outW;canvas.height=outH;
@@ -1394,7 +1398,7 @@ async function processVideoToGif(){
   const delay=Math.max(20,Math.round(1000/fps));
   const encoder=GIFEncoder({initialCapacity:Math.max(4096,outW*outH)});
   for(let frame=0;frame<total;frame++){
-   const target=Math.min(frame/fps,Math.max(0,duration-0.02));
+   const target=Math.min(selectedStart+frame/fps,Math.max(selectedStart,selectedEnd-0.02));
    await new Promise((resolve,reject)=>{
     let timer=setTimeout(()=>reject(new Error('O navegador demorou para decodificar um quadro do vídeo. Tente reduzir o FPS.')),12000);
     const done=()=>{clearTimeout(timer);gifVideo.removeEventListener('seeked',done);resolve()};
