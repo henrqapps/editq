@@ -1365,30 +1365,44 @@ async function processVideoToGif(){
  const processBtn=document.getElementById('process-btn');
  const width=Math.min(640,Math.max(160,Number(document.getElementById('gif-width')?.value)||480));
  const fps=Math.min(20,Math.max(4,Number(document.getElementById('gif-fps')?.value)||12));
- let gifVideo=null,localUrl=null;
+ let gifVideo=null,localUrl=null,sourceOffset=0,selectedStart=0,selectedEnd=0;
  processBtn.disabled=true;processBtn.textContent='Criando GIF…';
  startProcessingPopup(activeTool);
  updateProcessing(2,'Preparando o vídeo…','Preparação');
  try{
   const {GIFEncoder,quantize,applyPalette}=await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm');
   gifVideo=document.createElement('video');gifVideo.muted=true;gifVideo.playsInline=true;gifVideo.preload='auto';
-  localUrl=URL.createObjectURL(videoFile);gifVideo.src=localUrl;
-  await new Promise((resolve,reject)=>{
-   const timer=setTimeout(()=>reject(new Error('O vídeo demorou para abrir. Tente outro arquivo MP4 mais leve.')),20000);
+  selectedStart=Math.max(0,Number(document.getElementById('video-start')?.value)||0);
+  selectedEnd=Math.min(Number(videoElement?.duration)||Infinity,Math.max(selectedStart+0.1,Number(document.getElementById('video-end')?.value)||Number(videoElement?.duration)||selectedStart+15),selectedStart+15);
+  const loadGifSource=()=>new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(new Error('O vídeo demorou para abrir.')),20000);
    gifVideo.onloadedmetadata=()=>{clearTimeout(timer);resolve()};
-   gifVideo.onerror=()=>{clearTimeout(timer);reject(new Error('Este formato de vídeo não pôde ser lido pelo navegador. Tente um MP4 H.264.'))};
+   gifVideo.onerror=()=>{clearTimeout(timer);reject(new Error('O navegador não conseguiu decodificar este formato de vídeo.'))};
    gifVideo.load();
   });
+  localUrl=URL.createObjectURL(videoFile);gifVideo.src=localUrl;
+  try{await loadGifSource()}
+  catch(browserError){
+   if(!window.EditQFFmpeg?.run)throw new Error('Este formato não é compatível com o navegador. Converta o vídeo para MP4 H.264 e tente novamente.');
+   updateProcessing(4,'Adaptando o formato do vídeo…','Compatibilidade');
+   const ext=(videoFile.name.split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4';
+   const inputName='editq-gif-source.'+ext,outputName='editq-gif-compatible.mp4';
+   const clipLength=Math.max(.1,selectedEnd-selectedStart);
+   const converted=await window.EditQFFmpeg.run(videoFile,inputName,outputName,['-ss',String(selectedStart),'-i',inputName,'-t',String(clipLength),'-map','0:v:0','-an','-vf','scale='+width+':-2','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-movflags','+faststart',outputName],info=>{if(info?.progress!==undefined)updateProcessing(Math.max(4,Math.min(35,4+Math.round(info.progress*30))),'Adaptando o vídeo para conversão…','Compatibilidade')});
+   sourceOffset=selectedStart;selectedStart=0;selectedEnd=clipLength;
+   if(localUrl)URL.revokeObjectURL(localUrl);
+   localUrl=URL.createObjectURL(converted);gifVideo.src=localUrl;
+   await loadGifSource();
+  }
   await new Promise((resolve,reject)=>{
    if(gifVideo.readyState>=2){resolve();return}
    const timer=setTimeout(()=>reject(new Error('O navegador não conseguiu carregar os primeiros quadros. Tente outro vídeo MP4.')),15000);
    gifVideo.addEventListener('loadeddata',()=>{clearTimeout(timer);resolve()},{once:true});
    gifVideo.addEventListener('error',()=>{clearTimeout(timer);reject(new Error('Não foi possível decodificar este vídeo no navegador.'))},{once:true});
   });
-  const selectedStart=Math.max(0,Number(document.getElementById('video-start')?.value)||0);
   const sourceDuration=Number(gifVideo.duration)||0;
-  const selectedEnd=Math.min(sourceDuration,Math.max(selectedStart+0.1,Number(document.getElementById('video-end')?.value)||sourceDuration),selectedStart+15);
-  const duration=selectedEnd-selectedStart;
+  if(sourceOffset===0&&selectedEnd>sourceDuration)selectedEnd=sourceDuration;
+  const duration=Math.min(15,selectedEnd-selectedStart);
   if(!duration||!Number.isFinite(duration))throw new Error('Selecione um trecho válido de até 15 segundos.');
   const outW=Math.min(width,gifVideo.videoWidth||width);
   const outH=Math.max(1,Math.round(outW*(gifVideo.videoHeight/gifVideo.videoWidth)));
@@ -1399,7 +1413,7 @@ async function processVideoToGif(){
   const delay=Math.max(20,Math.round(1000/fps));
   const encoder=GIFEncoder({initialCapacity:Math.max(4096,outW*outH)});
   for(let frame=0;frame<total;frame++){
-   const target=Math.min(selectedStart+frame/fps,Math.max(selectedStart,selectedEnd-0.02));
+   const target=Math.min((sourceOffset?0:selectedStart)+frame/fps,Math.max(0,duration-0.02));
    await new Promise((resolve,reject)=>{
     let timer=setTimeout(()=>reject(new Error('O navegador demorou para decodificar um quadro do vídeo. Tente reduzir o FPS.')),12000);
     const done=()=>{clearTimeout(timer);gifVideo.removeEventListener('seeked',done);resolve()};
