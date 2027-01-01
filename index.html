@@ -1423,15 +1423,28 @@ async function processVideoToGif(){
   for(let frame=0;frame<total;frame++){
    const target=Math.min((sourceOffset?0:selectedStart)+frame/fps,Math.max(0,duration-0.02));
    await new Promise((resolve,reject)=>{
-    let timer=setTimeout(()=>reject(new Error('O navegador demorou para decodificar um quadro do vídeo. Tente reduzir o FPS.')),12000);
-    const done=()=>{
-     const capture=()=>{clearTimeout(timer);resolve()};
-     if(typeof gifVideo.requestVideoFrameCallback==='function')gifVideo.requestVideoFrameCallback(capture);
-     else setTimeout(capture,50);
+    let settled=false;
+    const timer=setTimeout(()=>{
+     if(settled)return;settled=true;
+     reject(new Error('O navegador não conseguiu posicionar o vídeo no quadro '+(frame+1)+'. Tente reduzir o FPS ou usar um vídeo MP4.'));
+    },20000);
+    const finish=()=>{
+     if(settled)return;
+     settled=true;clearTimeout(timer);
+     gifVideo.removeEventListener('seeked',onSeeked);
+     gifVideo.removeEventListener('error',onError);
+     // seeked confirms the requested timestamp; a short paint delay lets the
+     // decoded frame reach the video element before canvas capture.
+     requestAnimationFrame(()=>requestAnimationFrame(resolve));
     };
-    if(Math.abs(gifVideo.currentTime-target)<0.001&&gifVideo.readyState>=2){done();return}
-    gifVideo.addEventListener('seeked',done,{once:true});
-    gifVideo.currentTime=target;
+    const onSeeked=()=>finish();
+    const onError=()=>{if(settled)return;settled=true;clearTimeout(timer);reject(new Error('O navegador encontrou um erro ao decodificar o quadro '+(frame+1)+'.'))};
+    gifVideo.addEventListener('seeked',onSeeked);
+    gifVideo.addEventListener('error',onError);
+    if(Math.abs(gifVideo.currentTime-target)<0.001&&gifVideo.readyState>=2){
+     finish();return;
+    }
+    try{gifVideo.currentTime=target}catch(error){onError()}
    });
    ctx.drawImage(gifVideo,0,0,outW,outH);
    const pixels=ctx.getImageData(0,0,outW,outH).data;
